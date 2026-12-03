@@ -23,11 +23,11 @@ Build:
 
 // ring buffer data pages per event
 #define DATA_PAGES 256
-// bit number for rdi in sample_regs_user
-#define PERF_REG_x86_DI_BIT 5
+// registers to sample (rcx=2, rdx=3, rsi=4, rdi=5, r8=16)
+#define REGS_MASK ((1ull<<2)|(1ull<<3)|(1ull<<4)|(1ull<<5)|(1ull<<16))
 
 struct event {
-    uint64_t time, ip, rdi;
+    uint64_t time, ip, rdi, rsi, rdx, rcx, r8;
     uint32_t pid, tid;
 };
 
@@ -78,7 +78,7 @@ static int open_uprobe(const char* path, uint64_t offset, pid_t pid, int cpu, in
         PERF_SAMPLE_TIME | // timestamp
         PERF_SAMPLE_REGS_USER; // selected cpu register vals
     // collect only rdi
-    a.sample_regs_user = 1ull << PERF_REG_x86_DI_BIT;
+    a.sample_regs_user = REGS_MASK;
     // notify prog when at least one event avail
     a.wakeup_events = 1;
     a.disabled = on_exec ? 1 : 0;
@@ -125,7 +125,7 @@ Params:
     data -> the data to copy
     mask -> handles the wrap around
     pos -> position in the ring buffer
-    dst ->
+    dst -> where to copy the data to
     n -> the size of the ring buffer
 */
 static void copy_out(const uint8_t* data, uint64_t mask, uint64_t pos, void* dst, size_t n) {
@@ -139,7 +139,7 @@ static void copy_out(const uint8_t* data, uint64_t mask, uint64_t pos, void* dst
 Saves a collected event
 
 Params:
-    e ->
+    e -> event being added to the tracer's event array
 */
 static void add_event(struct event e) {
     if (num_events == events_cap) {
@@ -203,12 +203,16 @@ static void drain(struct channel* c, pid_t only_pid) {
             // read register abi indicator
             memcpy(&abi, p, 8);
             p += 8;
-            e.rdi = 0;
+            e.rdi = e.rsi = e.rdx = e.rcx = e.r8 = 0;
 
             // register info available
             if (abi != 0) {
-                // copy first requested register into rdi
-                memcpy(&e.rdi, p, 8);
+                // copy into registers
+                memcpy(&e.rcx, p, 8);
+                memcpy(&e.rdx, p + 8, 8);
+                memcpy(&e.rsi, p + 16, 8);
+                memcpy(&e.rdi, p + 24, 8);
+                memcpy(&e.r8, p + 32, 8);
             }
 
             // filter events by process id
@@ -343,15 +347,19 @@ int main(int argc, char** argv) {
     }
 
     qsort(events, num_events, sizeof *events, cmp_time);
-    printf("# time_ns\tpid\ttid\tip\trdi\n");
+    printf("# time_ns\tpid\ttid\tip\trdi\trsi\trdx\trcx\tr8\n");
     uint64_t t0 = num_events ? events[0].time : 0;
 
     for (size_t k = 0; k < num_events; k++) {
-        printf("%llu\t%u\t%u\t0x%llx\t0x%llx\n",
+        printf("%llu\t%u\t%u\t0x%llx\t0x%llx\t0x%llu\t0x%llu\t0x%llu\t0x%llu\n",
             (unsigned long long)(events[k].time - t0),
             events[k].pid, events[k].tid,
             (unsigned long long)events[k].ip,
-            (unsigned long long)events[k].rdi
+            (unsigned long long)events[k].rdi,
+            (unsigned long long)events[k].rsi,
+            (unsigned long long)events[k].rdx,
+            (unsigned long long)events[k].rcx,
+            (unsigned long long)events[k].r8
         );
     }
 
@@ -372,5 +380,6 @@ int main(int argc, char** argv) {
         (unsigned long long)lost_total,
         num_seen
     );
+
     return 0;
 }
