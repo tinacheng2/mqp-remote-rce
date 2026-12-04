@@ -1,0 +1,7 @@
+time_ns		tid	callback							script	line	col	function
+43838010	25386	v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)	toy5.js	0x1	0x17	f
+43917484	25386	v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)	toy5.js	0x1	0x17	f
+44013015	25386	v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)	toy5.js	0x4	0x1	
+50401313	25386	v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)	toy5.js	0x1	0x17	f
+50513648	25386	v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)	toy5.js	0x1	0x17	f
+50547988	25386	v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)	toy5.js	0x7	0x1	
