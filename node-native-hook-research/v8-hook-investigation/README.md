@@ -84,3 +84,58 @@ Cause: for API callback frames, V8 finds the return address saved at saved_sp - 
 bare call to the C function with nothing pushed in between. The hook pushed the wrong value at that spot.
 Fix: fix_hook_trampoline.py makes a call to an assembly trampoline which saves and restores the caller-saved registers,
 reads the callback address from the isolate, and calls the original hook, so nothing gets pushed before V8s call
+
+## Matching against the DFA
+`dfa_match_loc.py` takes the output of `resolve_trace.py` and checks it against the static DFA built by `run_pipeline.py`.
+Each hit is joined to a call site by script, line, and column, and the matcher then checks that the DFA state it belongs
+to can follow the thread's previous state.
+
+### files
+- `dfa_match_loc.py`
+  - takes `callsite.json` and the resolved trace and, for each hit, finds the call site whose range contains the hit's
+    line and column number, takes the DFA state from that call site, and checks that this state is reachable from the
+    thread's previous state in the same function
+  - a state that isn't reachable is reported as a violation
+  - a hit inside no call site is no_callsite
+- `tests/toy5.js`
+  - test script for d8
+  - the % lines are V8 natives syntax that force the function to be optimized
+- `tests/toy5_plain.js`
+  - the same script with the % lines as comments
+  - line and column positions are unchanged so the static analysis lines up with the trace
+- `results/resolved.tsv`
+  - example output of `resolve_trace.py` for `toy5.js`
+
+### running it
+```bash
+# build the dfa for the plain copy of the script
+python3 run_pipeline.py node-native-hook-research/v8-hook-investigation/tests/toy5_plain.js
+
+# build the call-site list (script, line, column of each call, and its dfa state)
+node source_to_apis/ast.js node-native-hook-research/v8-hook-investigation/tests/toy5_plain.js
+python3 -m enforcement.callsite_manifest --policies output/toy5_plain \ 
+  --source $PWD/node-native-hook-research/v8-hook-investigation/tests/toy5_plain.js \ 
+  --ast ast.json --output output/toy5_plain/callsites.json
+```
+
+Results for the 6 print calls in toy5.js:
+tid     script:line:col callsite        function        state   result
+25386   toy5.js:1:23    #0              f               q0->q1  ok
+25386   toy5.js:1:23    #0              f               q1->q1  ok
+25386   toy5.js:4:1     -               -               -       no_callsite
+25386   toy5.js:1:23    #0              f               q1->q1  ok
+25386   toy5.js:1:23    #0              f               q1->q1  ok
+25386   toy5.js:7:1     -               -               -       no_callsite
+
+violations: 0, hits in no call site: 2
+
+The 4 calls inside f match call site #0 and the dfa moves q0 -> q1 -> q1 -> q1 -> q1 with no violation
+Lines 4 and 7 are top-level code and the pipeline only analyzes names functions, so those two hits have no call site
+
+### what this shows
+A hit captured at runtime (thread id, time, callback, script, line, column) can be joined to the exact call site and
+DFA state of the static analysis, and that state order can be checked
+
+### what still needs to be done
+The hook needs to be ported to the V8 inside Node 24/26. print is a d8 function, not a node API, so the states here have
+no native bindings. A real test needs a Node script that, for example, calls fs
