@@ -11,6 +11,8 @@ import subprocess
 import sys
 from collections import Counter
 
+show_all = "--all" in sys.argv
+sys.argv = [a for a in sys.argv if a != "--all"]
 if len(sys.argv) not in (3, 4):
     sys.exit(__doc__)
 
@@ -56,7 +58,8 @@ if names_file:
             ids[int(p[1])] = p[2]
 
 counts = Counter()
-print("time_ns\ttid\tcallback" + ("\tscript\tline\tcol\tfunction" if names_file else ""))
+dropped = 0
+print("time_ns\t\ttid\tcallback" + ("\t\t\t\t\t\t\tscript\tline\tcol\tfunction" if names_file else ""))
 
 for line in open(trace):
     parts = line.split()
@@ -65,12 +68,18 @@ for line in open(trace):
     t, pid, tid, ip, rdi, rsi, rdx, rcx, r8 = parts
     # calculate callback's original address and look up name
     cb = name(anchor + (int(rdi, 16) - int(ip, 16)))
+    # don't print non-api callback vals (i think they are stack/heap vals in rdi)
+    if not show_all and (cb == "?" or cb.startswith("data_start")):
+        dropped += 1
+        continue
     counts[cb] += 1
     row = f"{t}\t{tid}\t{cb}"
     if names_file:
-        row += f"\t{ids.get(int(rsi), '?') if int(rsi) else '-'}\t{rdx}\t{rcx}\t{ids.get(int(r8), '?') if int(r8) else '-'}"
+        row += (f"\t{ids.get(int(rsi, 0), '?') if int(rsi, 0) else '-'}\t{rdx}\t{rcx}"
+                f"\t{ids.get(int(r8, 0), '?') if int(r8, 0) else '-'}")
     print(row)
 
+print(f"\ndropped {dropped} non-callback hits, use '--all' to keep them", file=sys.stderr)
 print("\nhits per callback:", file=sys.stderr)
 for n, c in counts.most_common():
     print(f"  {c:6d}  {n}", file=sys.stderr)

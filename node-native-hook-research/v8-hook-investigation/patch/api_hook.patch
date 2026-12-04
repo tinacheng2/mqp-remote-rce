@@ -1,0 +1,217 @@
+diff --git a/src/codegen/external-reference.cc b/src/codegen/external-reference.cc
+index 31dc43e9..dfc89d24 100644
+--- a/src/codegen/external-reference.cc
++++ b/src/codegen/external-reference.cc
+@@ -6,6 +6,14 @@
+ #include <cstdio>
+ #include<cstdlib>
+ 
++#include <mutex>
++#include <string>
++#include <unordered_map>
++
++#include "include/v8-isolate.h"
++#include "include/v8-local-handle.h"
++#include "include/v8-message.h"
++#include "include/v8-primitive.h"
+ #include "src/codegen/stap-sdt.h"
+ #include "src/codegen/external-reference.h"
+ 
+@@ -396,6 +404,99 @@ static void ApiBoundaryHookReport() {
+ // the hook -> plain C symbol with a stable address so a uprobe could attack to it later
+ // Parameter:
+ //      callback_address -> the address of the native callback v8 is about to execute
++// --- JS location capture ---
++// This function allows a uprobe to read its 5 args from registers
++extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook2(
++    uintptr_t callback_address, uint64_t script_id, uint64_t line, uint64_t column, uint64_t function_id) {
++    __asm__ volatile("" : : "r"(callback_address), "r"(script_id), "r"(line), "r"(column), "r"(function_id) : "memory");  
++}
++
++// integer id for script or function name
++static uint64_t ApiHookIdFor(const char* kind, const std::string& name) {
++    static std::mutex* mu = new std::mutex();
++    // map for name and integer id
++    static auto* ids = new std::unordered_map<std::string, uint64_t>();
++    static FILE* names = [] {
++        const char* p = getenv("API_HOOK_NAMES");
++        return p ? fopen(p, "w") : nullptr;
++    }();
++    
++    std::lock_guard<std::mutex> lock(*mu);
++    // create key using type (script or function) and name
++    std::string key = std::string(kind) + ":" + name;
++    auto it = ids->find(key);
++    if (it != ids->end()) {
++        return it->second;
++    }
++    
++    uint64_t id = ids->size() + 1;
++    (*ids)[key] = id;
++    if (names != nullptr) {
++        fprintf(names, "%s\t%llu\t%s\n", kind, static_cast<unsigned long long>(id), name.c_str());
++        fflush(names);
++    }
++    return id;
++}
++
++// converts V8 strings into regular C++ strings
++static std::string ApiHookUtf8(v8::Isolate* isolate, v8::Local<v8::String> s) {
++    if (s.IsEmpty()) {
++        return std::string();
++    }
++    // convert V8 string to utf
++    v8::String::Utf8Value utf8(isolate, s);
++    
++    return *utf8 != nullptr ? std::string(*utf8, static_cast<size_t>(utf8.length())) : std::string();
++}
++
++// finds JS stack frame associated with callback, extracts script name, function name, line, column
++static void ApiHookCaptureJsLocation(uintptr_t callback_address) {
++    // only run when JS location capture enabled
++    static const bool enabled = getenv("API_HOOK_JS") != nullptr;
++    if (!enabled) return;
++    
++    // prevent recursive capture
++    static thread_local bool busy = false;
++    if (busy) return;
++    busy = true;
++    
++    v8::Isolate* isolate = v8::Isolate::TryGetCurrent();
++    if (isolate != nullptr) {
++        v8::HandleScope scope(isolate);
++        // capture JS call stack
++        v8::Local<v8::StackTrace> trace = v8::StackTrace::CurrentStackTrace(isolate, 10);
++        // num frames captured
++        const int n = trace.IsEmpty() ? 0 : trace->GetFrameCount();
++        
++        // examine captured frames
++        int pick = -1;
++        for (int i = 0; i < n && pick < 0; i++) {
++            std::string script = ApiHookUtf8(isolate, trace->GetFrame(isolate, i)->GetScriptName());
++            // skip internal frames
++            if (!script.empty() && script.compare(0, 5, "node:") != 0) {
++                pick = i;
++            }
++        }
++        
++        if (pick < 0 && n > 0) pick = 0;
++        uint64_t script_id = 0, line = 0, column = 0, function_id = 0;
++        
++        // extract selected frame's info
++        if (pick >= 0) {
++            v8::Local<v8::StackFrame> frame = trace->GetFrame(isolate, pick);
++            // assign int to script name
++            script_id = ApiHookIdFor("script", ApiHookUtf8(isolate, frame->GetScriptName()));
++            // assign int to function name
++            function_id = ApiHookIdFor("function", ApiHookUtf8(isolate, frame->GetFunctionName()));
++            // extract line and column nums
++            line = static_cast<uint64_t>(frame->GetLineNumber());
++            column = static_cast<uint64_t>(frame->GetColumn());
++        }
++        v8_api_boundary_hook2(callback_address, script_id, line, column, function_id);
++    }
++    busy = false;
++}
++
+ extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook(uintptr_t callback_address) {
+     // check if verbose output is enabled
+     static const bool verbose = getenv("API_HOOK_VERBOSE") != nullptr;
+@@ -410,6 +511,7 @@ extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook(uintptr_t c
+     const int64_t rel = static_cast<int64_t>(callback_address) -
+         static_cast<int64_t>(reinterpret_cast<uintptr_t>(&v8_api_boundary_hook));
+     STAP_PROBE2(v8, api_call, callback_address, rel);
++    ApiHookCaptureJsLocation(callback_address);
+     uint64_t n = g_api_hook_total.fetch_add(1, std::memory_order_relaxed) + 1;
+     
+     // print every callback when verbose mode is enabled
+@@ -423,7 +525,51 @@ extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook(uintptr_t c
+     }
+ }
+ 
+-FUNCTION_REFERENCE(api_boundary_hook, v8_api_boundary_hook)
++// --- hook trampoline ---
++// Saves the caller-saved integer registers (to preserve 16-byte alignment)
++extern "C" uintptr_t v8_api_hook_current_callback();
++extern "C" void v8_api_boundary_hook_tramp();
++extern "C" __attribute__((noinline, used)) uintptr_t v8_api_hook_current_callback() {
++    // get current isolate
++    v8::Isolate* isolate = v8::Isolate::TryGetCurrent();
++    if (isolate == nullptr) return 0;
++    // retrieve callback address
++    return reinterpret_cast<Isolate*>(isolate)->thread_local_top()->c_function_;
++}
++// assembly trampoline
++asm(R"(
++    .text
++    .globl v8_api_boundary_hook_tramp
++    .type v8_api_boundary_hook_tramp,@function
++v8_api_boundary_hook_tramp:
++    endbr64
++    push %rax
++    push %rcx
++    push %rdx
++    push %rsi
++    push %rdi
++    push %r8
++    push %r9
++    push %r10
++    push %r11
++    
++    call v8_api_hook_current_callback@PLT
++    mov %rax, %rdi
++    call v8_api_boundary_hook@PLT
++    
++    pop %r11
++    pop %r10
++    pop %r9
++    pop %r8
++    pop %rdi
++    pop %rsi
++    pop %rdx
++    pop %rcx
++    pop %rax
++    ret
++    .size v8_api_boundary_hook_tramp, .-v8_api_boundary_hook_tramp
++)");
++FUNCTION_REFERENCE(api_boundary_hook, v8_api_boundary_hook_tramp)
+ 
+ FUNCTION_REFERENCE(write_barrier_marking_from_code_function,
+                    WriteBarrier::MarkingFromCode)
+diff --git a/src/codegen/x64/macro-assembler-x64.cc b/src/codegen/x64/macro-assembler-x64.cc
+index b909edf5..e16c2535 100644
+--- a/src/codegen/x64/macro-assembler-x64.cc
++++ b/src/codegen/x64/macro-assembler-x64.cc
+@@ -4208,7 +4208,12 @@ void MacroAssembler::DebugBreak() { int3(); }
+ //      masm -> v8s macro assembler, used to generate machine instructions
+ //      function_address -> register containing the address of the native callback
+ //      thunk_arg -> register that may need to be preserved
+-static void EmitApiBoundaryHook(MacroAssembler* masm, Register function_address, Register thunk_arg) {
++// Calls the hook trampoline without pushing anything first
++static void EmitApiBoundaryHookTramp(MacroAssembler* masm) {
++    ASM_CODE_COMMENT_STRING(masm, "API boundary hook (trampoline)");
++    __ Call(ExternalReference::api_boundary_hook());
++}
++[[maybe_unused]] static void EmitApiBoundaryHook(MacroAssembler* masm, Register function_address, Register thunk_arg) {
+     ASM_CODE_COMMENT_STRING(masm, "API boundary hook");
+     using ER = ExternalReference;
+     
+@@ -4301,9 +4306,6 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
+   DCHECK(!AreAliased(thunk_arg,  // incoming parameters
+                      scratch, kScratchRegister, prev_next_address_reg,
+                      prev_limit_reg));
+-  // API boundary hook
+-  EmitApiBoundaryHook(masm, function_address, thunk_arg);
+-
+   {
+     ASM_CODE_COMMENT_STRING(masm,
+                             "Allocate HandleScope in callee-save registers.");
+@@ -4328,6 +4330,8 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
+   }
+ 
+   __ RecordComment("Call the api function directly.");
++  // API boundary hook (moved)
++  EmitApiBoundaryHookTramp(masm);
+   __ call(function_address);
+   __ bind(&done_api_call);
+ 
