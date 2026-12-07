@@ -73,7 +73,7 @@ def analyze_function(cfg_path, workdir, env):
     bitmaps_json = function_dir / "bitmaps.json"
     bitmap_dir = function_dir / "bitmaps"
 
-    # Step 1: CFG -> DFA
+    # CFG -> DFA
     run_module(
         "enforcement.cfg_adapter",
         [
@@ -84,7 +84,7 @@ def analyze_function(cfg_path, workdir, env):
         env
     )
 
-    # Steps 2 and 3: API and syscall mapping.
+    # API and syscall mapping.
     run_module(
         "enforcement.syscall_resolver",
         [
@@ -95,7 +95,7 @@ def analyze_function(cfg_path, workdir, env):
         env
     )
 
-    # Step 4: Structural validation.
+    # Structural validation.
     run_module(
         "enforcement.dfa_validator",
         [
@@ -106,7 +106,7 @@ def analyze_function(cfg_path, workdir, env):
         env
     )
 
-    # Step 5: Compile and export raw bitmaps.
+    # Compile and export raw bitmaps.
     run_module(
         "enforcement.bitmap_compiler",
         [
@@ -280,6 +280,17 @@ def main():
             ],
             ROOT,
             env,
+        )
+
+        # Generate global state-to-bitmap lookup 
+
+        run_module(
+            "enforcement.bitmap_index",
+            [
+                "--output-dir", str(destination)
+            ],
+            ROOT, 
+            env, 
         )
 
     # TemporaryDirectory automatically removes AST,
