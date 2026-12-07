@@ -32,6 +32,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 args = sys.argv[1:]
 col_base, verbose, aliases, script_override = 0, False, [], None
@@ -56,7 +57,22 @@ if len(args) != 2:
     sys.exit(__doc__)
 cs_path, trace_path = args
 cs = json.load(open(cs_path))
+
+# Load the global state-to-bitmap index
+
+
 base_dir = os.path.dirname(os.path.abspath(cs_path))
+
+bitmap_index_path = os.path.join(base_dir, "bitmap_index.json")
+
+with open(bitmap_index_path) as f:
+    bitmap_index = json.load(f)
+
+bitmap_lookup = {
+    state["state_id"]: state 
+    for state in bitmap_index["states"]
+}
+
 source_name = os.path.basename(cs.get("source", ""))
 
 fn_by_id = {f["function_id"]: f for f in cs["functions"]}
@@ -120,7 +136,7 @@ def site_bindings(c):
     return out
 
 cur = {}   # (tid, function_id) -> local state
-print("tid\tscript:line:col\tcallsite\tfunction\tstate\tresult")
+print("tid\tscript:line:col\tcallsite\tfunction\tstate\tglobal_state\tbitmap\tresult")
 viol = unmatched = 0
 header = True
 for line in open(trace_path):
@@ -148,6 +164,21 @@ for line in open(trace_path):
     fid = c["function_id"]
     pol, rch = policy_of(fid)
     new = c["local_state"]
+
+    # retrieve the globally unique dfa state id
+    global_state_id = c["state_id"]
+
+    # Find the bitmap associated with this global dfa state 
+    bitmap_info = bitmap_lookup.get(global_state_id)
+
+    if bitmap_info is None: 
+        bitmap_status = "unknown_state"
+    elif bitmap_info["bitmap_available"]:
+       bitmap_status = bitmap_info["bitmap_path"]
+    else: 
+       bitmap_status = "unavailable" 
+
+    
     old = cur.get((tid, fid), pol["initial_state"])
     fname = fn_by_id[fid]["function_name"]
     res = "ok"
@@ -159,5 +190,11 @@ for line in open(trace_path):
     b = site_bindings(c)
     if b and callback_key(sym) not in b:
         res += "  binding?"
-    print(f"{tid}\t{where}\t#{c['callsite_id']}\t{fname}\t{old}->{new}\t{res}")
+    
+    print(
+        f"{tid}\t{where}\t#{c['callsite_id']}\t"
+        f"{fname}\t{old}->{new}\t{global_state_id}\t"
+        f"{bitmap_status}\t{res}"
+    )
+
 print(f"\nviolations: {viol}, hits in no call site: {unmatched}", file=sys.stderr)
