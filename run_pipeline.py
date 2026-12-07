@@ -63,7 +63,7 @@ def analyze_function(cfg_path, workdir, env):
     Everything is generated inside a temporary directory.
     """
 
-    name = cfg_path.stem
+    name = "__global__" if cfg_path.name == "cfg.json" else cfg_path.stem
     function_dir = workdir / "results" / name
     function_dir.mkdir(parents=True, exist_ok=True)
 
@@ -214,11 +214,13 @@ def main():
 
         if args.function:
             cfg_files = [
-                workdir / f"{args.function}.json"
+                workdir / ("cfg.json" if args.function == "__global__"
+                           else f"{args.function}.json")
             ]
         else:
-            # Exclude ast.json and global cfg.json.
-            cfg_files = sorted(
+            # Include the program's top-level CFG as an execution context.
+            # AST is an intermediate input, not a CFG.
+            cfg_files = [workdir / "cfg.json"] + sorted(
                 p for p in workdir.glob("*.json")
                 if p.name not in {"ast.json", "cfg.json"}
             )
@@ -234,7 +236,7 @@ def main():
         summaries = []
 
         for cfg_path in cfg_files:
-            print(f"Processing {cfg_path.stem}...")
+            print(f"Processing {'__global__' if cfg_path.name == 'cfg.json' else cfg_path.stem}...")
 
             summary = analyze_function(
                 cfg_path, workdir, env

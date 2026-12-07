@@ -6,33 +6,39 @@
   "functions": [
     {
       "function_id": 0,
-      "function_name": "asyncProbe",
-      "policy_path": "asyncProbe/policy.json",
+      "function_name": "__global__",
+      "policy_path": "__global__/policy.json",
       "initial_state_id": 0
     },
     {
       "function_id": 1,
-      "function_name": "chooseOperation",
-      "policy_path": "chooseOperation/policy.json",
-      "initial_state_id": 3
+      "function_name": "asyncProbe",
+      "policy_path": "asyncProbe/policy.json",
+      "initial_state_id": 6
     },
     {
       "function_id": 2,
-      "function_name": "inspectDirectory",
-      "policy_path": "inspectDirectory/policy.json",
-      "initial_state_id": 15
+      "function_name": "chooseOperation",
+      "policy_path": "chooseOperation/policy.json",
+      "initial_state_id": 9
     },
     {
       "function_id": 3,
-      "function_name": "inspectFile",
-      "policy_path": "inspectFile/policy.json",
-      "initial_state_id": 27
+      "function_name": "inspectDirectory",
+      "policy_path": "inspectDirectory/policy.json",
+      "initial_state_id": 21
     },
     {
       "function_id": 4,
+      "function_name": "inspectFile",
+      "policy_path": "inspectFile/policy.json",
+      "initial_state_id": 33
+    },
+    {
+      "function_id": 5,
       "function_name": "main",
       "policy_path": "main/policy.json",
-      "initial_state_id": 37
+      "initial_state_id": 43
     }
   ],
   "states": [
@@ -47,327 +53,369 @@
       "state_id": 1,
       "function_id": 0,
       "local_state": "q1",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
     },
     {
       "state_id": 2,
       "function_id": 0,
       "local_state": "q2",
-      "state_class": "structural",
-      "mapping_status": "no_candidate"
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
     },
     {
       "state_id": 3,
-      "function_id": 1,
-      "local_state": "q0",
-      "state_class": "structural",
-      "mapping_status": "no_candidate"
+      "function_id": 0,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
     },
     {
       "state_id": 4,
-      "function_id": 1,
-      "local_state": "q1",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
+      "function_id": 0,
+      "local_state": "q4",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
     },
     {
       "state_id": 5,
-      "function_id": 1,
-      "local_state": "q2",
-      "state_class": "control_flow_only",
+      "function_id": 0,
+      "local_state": "q5",
+      "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
       "state_id": 6,
       "function_id": 1,
-      "local_state": "q3",
-      "state_class": "unresolved",
-      "mapping_status": "partial"
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
     },
     {
       "state_id": 7,
       "function_id": 1,
-      "local_state": "q4",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
+      "local_state": "q1",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
     },
     {
       "state_id": 8,
       "function_id": 1,
-      "local_state": "q5",
+      "local_state": "q2",
       "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
       "state_id": 9,
-      "function_id": 1,
-      "local_state": "q6",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
-    },
-    {
-      "state_id": 10,
-      "function_id": 1,
-      "local_state": "q7",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
-    },
-    {
-      "state_id": 11,
-      "function_id": 1,
-      "local_state": "q8",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
-    },
-    {
-      "state_id": 12,
-      "function_id": 1,
-      "local_state": "q9",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
-    },
-    {
-      "state_id": 13,
-      "function_id": 1,
-      "local_state": "q10",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
-    },
-    {
-      "state_id": 14,
-      "function_id": 1,
-      "local_state": "q11",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
-    },
-    {
-      "state_id": 15,
       "function_id": 2,
       "local_state": "q0",
       "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 16,
+      "state_id": 10,
       "function_id": 2,
       "local_state": "q1",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
     },
     {
-      "state_id": 17,
+      "state_id": 11,
       "function_id": 2,
       "local_state": "q2",
       "state_class": "control_flow_only",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 18,
+      "state_id": 12,
       "function_id": 2,
       "local_state": "q3",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
+      "state_class": "unresolved",
+      "mapping_status": "partial"
     },
     {
-      "state_id": 19,
+      "state_id": 13,
       "function_id": 2,
       "local_state": "q4",
       "state_class": "control_flow_only",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 20,
+      "state_id": 14,
       "function_id": 2,
       "local_state": "q5",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
-    },
-    {
-      "state_id": 21,
-      "function_id": 2,
-      "local_state": "q6",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
-    },
-    {
-      "state_id": 22,
-      "function_id": 2,
-      "local_state": "q7",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
-    },
-    {
-      "state_id": 23,
-      "function_id": 2,
-      "local_state": "q8",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
-    },
-    {
-      "state_id": 24,
-      "function_id": 2,
-      "local_state": "q9",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
-    },
-    {
-      "state_id": 25,
-      "function_id": 2,
-      "local_state": "q10",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
-    },
-    {
-      "state_id": 26,
-      "function_id": 2,
-      "local_state": "q11",
       "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 27,
+      "state_id": 15,
+      "function_id": 2,
+      "local_state": "q6",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 16,
+      "function_id": 2,
+      "local_state": "q7",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 17,
+      "function_id": 2,
+      "local_state": "q8",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 18,
+      "function_id": 2,
+      "local_state": "q9",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 19,
+      "function_id": 2,
+      "local_state": "q10",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 20,
+      "function_id": 2,
+      "local_state": "q11",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 21,
       "function_id": 3,
       "local_state": "q0",
       "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 28,
+      "state_id": 22,
       "function_id": 3,
       "local_state": "q1",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 23,
+      "function_id": 3,
+      "local_state": "q2",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 24,
+      "function_id": 3,
+      "local_state": "q3",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 25,
+      "function_id": 3,
+      "local_state": "q4",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 26,
+      "function_id": 3,
+      "local_state": "q5",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 27,
+      "function_id": 3,
+      "local_state": "q6",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 28,
+      "function_id": 3,
+      "local_state": "q7",
       "state_class": "api_bearing",
       "mapping_status": "resolved"
     },
     {
       "state_id": 29,
       "function_id": 3,
-      "local_state": "q2",
+      "local_state": "q8",
       "state_class": "control_flow_only",
       "mapping_status": "no_candidate"
     },
     {
       "state_id": 30,
       "function_id": 3,
-      "local_state": "q3",
-      "state_class": "unresolved",
-      "mapping_status": "partial"
+      "local_state": "q9",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
     },
     {
       "state_id": 31,
       "function_id": 3,
-      "local_state": "q4",
+      "local_state": "q10",
       "state_class": "control_flow_only",
       "mapping_status": "no_candidate"
     },
     {
       "state_id": 32,
       "function_id": 3,
-      "local_state": "q5",
-      "state_class": "api_bearing",
-      "mapping_status": "resolved"
-    },
-    {
-      "state_id": 33,
-      "function_id": 3,
-      "local_state": "q6",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
-    },
-    {
-      "state_id": 34,
-      "function_id": 3,
-      "local_state": "q7",
-      "state_class": "control_flow_only",
-      "mapping_status": "no_candidate"
-    },
-    {
-      "state_id": 35,
-      "function_id": 3,
-      "local_state": "q8",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
-    },
-    {
-      "state_id": 36,
-      "function_id": 3,
-      "local_state": "q9",
+      "local_state": "q11",
       "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 37,
+      "state_id": 33,
       "function_id": 4,
       "local_state": "q0",
       "state_class": "structural",
       "mapping_status": "no_candidate"
     },
     {
-      "state_id": 38,
+      "state_id": 34,
       "function_id": 4,
       "local_state": "q1",
-      "state_class": "unresolved",
-      "mapping_status": "partial"
-    },
-    {
-      "state_id": 39,
-      "function_id": 4,
-      "local_state": "q2",
       "state_class": "api_bearing",
       "mapping_status": "resolved"
     },
     {
-      "state_id": 40,
+      "state_id": 35,
+      "function_id": 4,
+      "local_state": "q2",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 36,
       "function_id": 4,
       "local_state": "q3",
       "state_class": "unresolved",
-      "mapping_status": "unresolved"
+      "mapping_status": "partial"
     },
     {
-      "state_id": 41,
+      "state_id": 37,
       "function_id": 4,
       "local_state": "q4",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
     },
     {
-      "state_id": 42,
+      "state_id": 38,
       "function_id": 4,
       "local_state": "q5",
-      "state_class": "unresolved",
-      "mapping_status": "unresolved"
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
     },
     {
-      "state_id": 43,
+      "state_id": 39,
       "function_id": 4,
       "local_state": "q6",
       "state_class": "unresolved",
       "mapping_status": "unresolved"
     },
     {
-      "state_id": 44,
+      "state_id": 40,
       "function_id": 4,
       "local_state": "q7",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 41,
+      "function_id": 4,
+      "local_state": "q8",
       "state_class": "unresolved",
       "mapping_status": "unresolved"
     },
     {
-      "state_id": 45,
+      "state_id": 42,
       "function_id": 4,
-      "local_state": "q8",
+      "local_state": "q9",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 43,
+      "function_id": 5,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 44,
+      "function_id": 5,
+      "local_state": "q1",
+      "state_class": "unresolved",
+      "mapping_status": "partial"
+    },
+    {
+      "state_id": 45,
+      "function_id": 5,
+      "local_state": "q2",
       "state_class": "api_bearing",
       "mapping_status": "resolved"
     },
     {
       "state_id": 46,
-      "function_id": 4,
+      "function_id": 5,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 47,
+      "function_id": 5,
+      "local_state": "q4",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 48,
+      "function_id": 5,
+      "local_state": "q5",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 49,
+      "function_id": 5,
+      "local_state": "q6",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 50,
+      "function_id": 5,
+      "local_state": "q7",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 51,
+      "function_id": 5,
+      "local_state": "q8",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 52,
+      "function_id": 5,
       "local_state": "q9",
       "state_class": "api_bearing",
       "mapping_status": "resolved"
     },
     {
-      "state_id": 47,
-      "function_id": 4,
+      "state_id": 53,
+      "function_id": 5,
       "local_state": "q10",
       "state_class": "structural",
       "mapping_status": "no_candidate"
@@ -378,6 +426,118 @@
       "callsite_id": 0,
       "function_id": 0,
       "state_id": 1,
+      "local_state": "q1",
+      "api_candidate": "require",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 6,
+          "column": 0
+        },
+        "end": {
+          "line": 6,
+          "column": 25
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 6,
+          "column": 11
+        },
+        "end": {
+          "line": 6,
+          "column": 24
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 1,
+      "function_id": 0,
+      "state_id": 2,
+      "local_state": "q2",
+      "api_candidate": "require",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 7,
+          "column": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 25
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 7,
+          "column": 11
+        },
+        "end": {
+          "line": 7,
+          "column": 24
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 2,
+      "function_id": 0,
+      "state_id": 3,
+      "local_state": "q3",
+      "api_candidate": "require",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 8,
+          "column": 0
+        },
+        "end": {
+          "line": 8,
+          "column": 29
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 8,
+          "column": 13
+        },
+        "end": {
+          "line": 8,
+          "column": 28
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 3,
+      "function_id": 0,
+      "state_id": 4,
+      "local_state": "q4",
+      "api_candidate": "main",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 94,
+          "column": 0
+        },
+        "end": {
+          "line": 94,
+          "column": 6
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 94,
+          "column": 0
+        },
+        "end": {
+          "line": 94,
+          "column": 6
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 4,
+      "function_id": 1,
+      "state_id": 7,
       "local_state": "q1",
       "api_candidate": "fs.readdir",
       "enclosing_cfg_node_location": {
@@ -403,9 +563,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 1,
-      "function_id": 1,
-      "state_id": 6,
+      "callsite_id": 5,
+      "function_id": 2,
+      "state_id": 12,
       "local_state": "q3",
       "api_candidate": "inspectFile",
       "enclosing_cfg_node_location": {
@@ -431,9 +591,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 2,
-      "function_id": 1,
-      "state_id": 6,
+      "callsite_id": 6,
+      "function_id": 2,
+      "state_id": 12,
       "local_state": "q3",
       "api_candidate": "path.join",
       "enclosing_cfg_node_location": {
@@ -459,9 +619,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 3,
-      "function_id": 1,
-      "state_id": 10,
+      "callsite_id": 7,
+      "function_id": 2,
+      "state_id": 16,
       "local_state": "q7",
       "api_candidate": "inspectDirectory",
       "enclosing_cfg_node_location": {
@@ -487,9 +647,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 4,
-      "function_id": 1,
-      "state_id": 11,
+      "callsite_id": 8,
+      "function_id": 2,
+      "state_id": 17,
       "local_state": "q8",
       "api_candidate": "fs.accessSync",
       "enclosing_cfg_node_location": {
@@ -515,9 +675,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 5,
-      "function_id": 1,
-      "state_id": 12,
+      "callsite_id": 9,
+      "function_id": 2,
+      "state_id": 18,
       "local_state": "q9",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -534,9 +694,9 @@
       "match_status": "unmatched_exact_ast_location"
     },
     {
-      "callsite_id": 6,
-      "function_id": 1,
-      "state_id": 13,
+      "callsite_id": 10,
+      "function_id": 2,
+      "state_id": 19,
       "local_state": "q10",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -562,9 +722,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 7,
-      "function_id": 2,
-      "state_id": 16,
+      "callsite_id": 11,
+      "function_id": 3,
+      "state_id": 22,
       "local_state": "q1",
       "api_candidate": "fs.readdirSync",
       "enclosing_cfg_node_location": {
@@ -590,9 +750,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 8,
-      "function_id": 2,
-      "state_id": 20,
+      "callsite_id": 12,
+      "function_id": 3,
+      "state_id": 26,
       "local_state": "q5",
       "api_candidate": "path.join",
       "enclosing_cfg_node_location": {
@@ -618,9 +778,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 9,
-      "function_id": 2,
-      "state_id": 21,
+      "callsite_id": 13,
+      "function_id": 3,
+      "state_id": 27,
       "local_state": "q6",
       "api_candidate": "fs.statSync",
       "enclosing_cfg_node_location": {
@@ -646,9 +806,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 10,
-      "function_id": 2,
-      "state_id": 22,
+      "callsite_id": 14,
+      "function_id": 3,
+      "state_id": 28,
       "local_state": "q7",
       "api_candidate": "fs.readFileSync",
       "enclosing_cfg_node_location": {
@@ -674,9 +834,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 11,
-      "function_id": 2,
-      "state_id": 24,
+      "callsite_id": 15,
+      "function_id": 3,
+      "state_id": 30,
       "local_state": "q9",
       "api_candidate": "fs.readdirSync",
       "enclosing_cfg_node_location": {
@@ -702,9 +862,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 12,
-      "function_id": 3,
-      "state_id": 28,
+      "callsite_id": 16,
+      "function_id": 4,
+      "state_id": 34,
       "local_state": "q1",
       "api_candidate": "fs.existsSync",
       "enclosing_cfg_node_location": {
@@ -730,9 +890,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 13,
-      "function_id": 3,
-      "state_id": 30,
+      "callsite_id": 17,
+      "function_id": 4,
+      "state_id": 36,
       "local_state": "q3",
       "api_candidate": "fs.readFileSync",
       "enclosing_cfg_node_location": {
@@ -758,9 +918,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 14,
-      "function_id": 3,
-      "state_id": 30,
+      "callsite_id": 18,
+      "function_id": 4,
+      "state_id": 36,
       "local_state": "q3",
       "api_candidate": "fs.realpathSync",
       "enclosing_cfg_node_location": {
@@ -786,9 +946,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 15,
-      "function_id": 3,
-      "state_id": 32,
+      "callsite_id": 19,
+      "function_id": 4,
+      "state_id": 38,
       "local_state": "q5",
       "api_candidate": "fs.statSync",
       "enclosing_cfg_node_location": {
@@ -814,9 +974,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 16,
-      "function_id": 3,
-      "state_id": 33,
+      "callsite_id": 20,
+      "function_id": 4,
+      "state_id": 39,
       "local_state": "q6",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -842,9 +1002,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 17,
-      "function_id": 3,
-      "state_id": 35,
+      "callsite_id": 21,
+      "function_id": 4,
+      "state_id": 41,
       "local_state": "q8",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -870,9 +1030,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 18,
-      "function_id": 4,
-      "state_id": 38,
+      "callsite_id": 22,
+      "function_id": 5,
+      "state_id": 44,
       "local_state": "q1",
       "api_candidate": "fs.mkdtempSync",
       "enclosing_cfg_node_location": {
@@ -898,9 +1058,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 19,
-      "function_id": 4,
-      "state_id": 38,
+      "callsite_id": 23,
+      "function_id": 5,
+      "state_id": 44,
       "local_state": "q1",
       "api_candidate": "os.tmpdir",
       "enclosing_cfg_node_location": {
@@ -926,9 +1086,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 20,
-      "function_id": 4,
-      "state_id": 38,
+      "callsite_id": 24,
+      "function_id": 5,
+      "state_id": 44,
       "local_state": "q1",
       "api_candidate": "path.join",
       "enclosing_cfg_node_location": {
@@ -954,9 +1114,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 21,
-      "function_id": 4,
-      "state_id": 39,
+      "callsite_id": 25,
+      "function_id": 5,
+      "state_id": 45,
       "local_state": "q2",
       "api_candidate": "path.join",
       "enclosing_cfg_node_location": {
@@ -982,9 +1142,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 22,
-      "function_id": 4,
-      "state_id": 40,
+      "callsite_id": 26,
+      "function_id": 5,
+      "state_id": 46,
       "local_state": "q3",
       "api_candidate": "fs.writeFileSync",
       "enclosing_cfg_node_location": {
@@ -1010,9 +1170,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 23,
-      "function_id": 4,
-      "state_id": 41,
+      "callsite_id": 27,
+      "function_id": 5,
+      "state_id": 47,
       "local_state": "q4",
       "api_candidate": "chooseOperation",
       "enclosing_cfg_node_location": {
@@ -1038,9 +1198,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 24,
-      "function_id": 4,
-      "state_id": 41,
+      "callsite_id": 28,
+      "function_id": 5,
+      "state_id": 47,
       "local_state": "q4",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -1066,9 +1226,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 25,
-      "function_id": 4,
-      "state_id": 42,
+      "callsite_id": 29,
+      "function_id": 5,
+      "state_id": 48,
       "local_state": "q5",
       "api_candidate": "chooseOperation",
       "enclosing_cfg_node_location": {
@@ -1094,9 +1254,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 26,
-      "function_id": 4,
-      "state_id": 42,
+      "callsite_id": 30,
+      "function_id": 5,
+      "state_id": 48,
       "local_state": "q5",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -1122,9 +1282,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 27,
-      "function_id": 4,
-      "state_id": 43,
+      "callsite_id": 31,
+      "function_id": 5,
+      "state_id": 49,
       "local_state": "q6",
       "api_candidate": "chooseOperation",
       "enclosing_cfg_node_location": {
@@ -1150,9 +1310,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 28,
-      "function_id": 4,
-      "state_id": 43,
+      "callsite_id": 32,
+      "function_id": 5,
+      "state_id": 49,
       "local_state": "q6",
       "api_candidate": "console.log",
       "enclosing_cfg_node_location": {
@@ -1178,9 +1338,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 29,
-      "function_id": 4,
-      "state_id": 44,
+      "callsite_id": 33,
+      "function_id": 5,
+      "state_id": 50,
       "local_state": "q7",
       "api_candidate": "asyncProbe",
       "enclosing_cfg_node_location": {
@@ -1206,9 +1366,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 30,
-      "function_id": 4,
-      "state_id": 45,
+      "callsite_id": 34,
+      "function_id": 5,
+      "state_id": 51,
       "local_state": "q8",
       "api_candidate": "fs.unlinkSync",
       "enclosing_cfg_node_location": {
@@ -1234,9 +1394,9 @@
       "match_status": "exact_ast_syntax_not_v8_verified"
     },
     {
-      "callsite_id": 31,
-      "function_id": 4,
-      "state_id": 46,
+      "callsite_id": 35,
+      "function_id": 5,
+      "state_id": 52,
       "local_state": "q9",
       "api_candidate": "fs.rmdirSync",
       "enclosing_cfg_node_location": {
@@ -1265,12 +1425,12 @@
   "warnings": [
     "No exact call range for chooseOperation/q9/console.log",
     "Call-site IDs are build-specific, and AST syntax is not proof of a V8 native event",
-    "Only discovered top-level function policies are covered; global/nested/dynamic code may be absent"
+    "Only generated global and top-level function policies are covered; nested/dynamic code may be absent"
   ],
   "counts": {
-    "functions": 5,
-    "states": 48,
-    "api_candidates": 32,
-    "exact_call_ranges": 31
+    "functions": 6,
+    "states": 54,
+    "api_candidates": 36,
+    "exact_call_ranges": 35
   }
 }
