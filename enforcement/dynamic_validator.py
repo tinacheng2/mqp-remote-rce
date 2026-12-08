@@ -1,6 +1,7 @@
 #!/usr/bin/env python3 
 """Validate observed Linux syscalls against a DFA state's bitmap"""
 
+from multiprocessing import Value
 from pathlib import Path 
 import re
 import subprocess
@@ -79,22 +80,118 @@ def parse_thread_marked_trace(
     inside = False
     observed = []
 
+    # track if we found a complete marker pair: 
+    begin_found = False 
+    end_found = False 
+
     for line in trace.splitlines():
         pid_match = pid_pattern.match(line)
         tid = pid_match.group(1) if pid_match else None
 
         if begin_marker in line:
-            marker_tid = tid
-            inside = True
-            continue
+            if begin_found:
+                raise ValueError(
+                    f"Duplicate BEGIN marker for operation {operation}"
+                )
 
-        if end_marker in line and tid == marker_tid:
-            break
+            marker_tid = tid 
+            inside = True 
+            begin_found = True 
+            continue 
+
+        if end_marker in line:
+            if not begin_found:
+                raise ValueError(
+                    f"END marker found without BEGIN for {operation}"
+                )
+
+            if tid != marker_tid:
+                raise ValueError(
+                    f"END marker thread does not match BEGIN thread"
+                )
+
+            inside = False 
+            end_found = True 
+            break 
 
         if inside and tid == marker_tid:
             observed.extend(parse_strace(line))
 
+    if not begin_found: 
+        raise ValueError(
+            f"No BEGIN marker found for operation {operation}"
+        )
+
+    if not end_found:
+        raise ValueError(
+            f"no END marker found for operation {operation}"
+        )
+
     return observed
+
+
+def parse_thread_marked_executions(
+    trace: str,
+    operation: str
+) -> list[list[str]]:
+    """Extract separate syscall observations for repeated executions."""
+
+    begin_marker = f"DFA_BEGIN:{operation}"
+    end_marker = f"DFA_END:{operation}"
+
+    pid_pattern = re.compile(r"^\[pid\s+(\d+)\]")
+
+    executions = []
+    current = []
+    marker_tid = None
+    inside = False
+
+    for line in trace.splitlines():
+        pid_match = pid_pattern.match(line)
+        tid = pid_match.group(1) if pid_match else None
+
+        if begin_marker in line:
+            if inside:
+                raise ValueError(
+                    f"Nested BEGIN marker for operation {operation}"
+                )
+
+            marker_tid = tid
+            current = []
+            inside = True
+            continue
+
+        if end_marker in line:
+            if not inside:
+                raise ValueError(
+                    f"END marker without BEGIN for operation {operation}"
+                )
+
+            if tid != marker_tid:
+                raise ValueError(
+                    f"END marker thread mismatch for operation {operation}"
+                )
+
+            executions.append(current)
+            inside = False
+            marker_tid = None
+            continue
+
+        if inside and tid == marker_tid:
+            current.extend(parse_strace(line))
+
+    if inside:
+        raise ValueError(
+            f"Missing END marker for operation {operation}"
+        )
+
+    if not executions:
+        raise ValueError(
+            f"No completed executions found for operation {operation}"
+        )
+
+    return executions
+
 
 
 
@@ -324,11 +421,17 @@ def validate_callsite(
     # Execute the application and capture syscall observations.
     trace = trace_application(command)
 
-    # Our markers use the call-site ID as the operation name.
-    observed = parse_thread_marked_trace(
-        trace,
+    executions = parse_thread_marked_executions(
+        trace, 
         str(callsite_id)
     )
+
+    # Combine observations across all completed executions
+    observed = [
+        syscall 
+        for execution in executions 
+        for syscall in execution
+    ]
 
     if not observed:
         print("No syscalls observed within call-site markers.")
@@ -356,7 +459,7 @@ def validate_callsite(
     print(f"Call-site ID: {callsite_id}")
     print(f"Global state ID: {global_state_id}")
     print(f"Bitmap: {bitmap_path}")
-    print(f"Unique observed syscalls: {len(set(observed))}")
+    print(f"Completed execution: {len(executions)}")
 
     print("\nALLOWED:")
     for name in allowed:

@@ -84,6 +84,8 @@ function main() {
 
     try {
         fs.writeFileSync(file, "Node.js DFA testing\n", "utf8");
+        fs.mkdirSync(path.join(directory, "subdir1"))
+        fs.mkdirSync(path.join(directory, "subdir2"))
         console.log("File mode:", chooseOperation(directory, "file"));
         console.log("Directory mode:", chooseOperation(directory, "directory"));
         console.log("Fallback mode:", chooseOperation(directory, "other"));
@@ -92,6 +94,8 @@ function main() {
         // Async probing targets the working directory, so cleanup does
         // not interfere with the pending callback.
         fs.unlinkSync(file);
+        fs.rmdirSync(path.join(directory, "subdir1"));
+        fs.rmdirSync(path.join(directory, "subdir2")); 
         fs.rmdirSync(directory);
     }
 }
