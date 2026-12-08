@@ -27,6 +27,7 @@ function inspectFile(filename, verbose) {
 
 function inspectDirectory(directory, limit) {
     const entries = fs.readdirSync(directory);
+    
     let total = 0;
 
     for (let i = 0; i < entries.length && i < limit; i++) {
