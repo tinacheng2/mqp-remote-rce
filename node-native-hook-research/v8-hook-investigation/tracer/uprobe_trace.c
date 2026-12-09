@@ -260,7 +260,25 @@ int main(int argc, char** argv) {
     }
 
     const char* path = argv[i];
-    uint64_t offset = strtoull(argv[i + 1], NULL, 0);
+    uint64_t offsets[16];
+    int num_offsets = 0;
+    // separate offsets
+    {
+        char* list = strdup(argv[i + 1]);
+        for (char* tok = strtok(list, ","); tok; tok = strtok(NULL, ",")) {
+            if (num_offsets == 16) {
+                fprintf(stderr, "At most 16 probe offsets\n");
+                return 2;
+            }
+            // convert offset from string to unsigned int
+            offsets[num_offsets++] = strtoull(tok, NULL, 0);
+        }
+        if (num_offsets == 0) {
+            fprintf(stderr, "No probe offset given\n");
+            return 2;
+        }
+    }
+
     char** cmd = &argv[i + 3];
     page_size = sysconf(_SC_PAGESIZE);
 
@@ -290,26 +308,32 @@ int main(int argc, char** argv) {
     int num_channels = 0;
 
     if (!all) { // default mode -> monitor main thread
-        int fd = open_uprobe(path, offset, child, -1, 1);
-        if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
-            kill(child, SIGKILL);
-            return 1;
-        }
-        num_channels++;
-    } else { // -a mode -> monitor all cpus
-        long num_cpu = sysconf(_SC_NPROCESSORS_CONF);
-        if (num_cpu > 1024) {
-            num_cpu = 1024;
-        }
-
-        // create 1 event channel per cpu
-        for (long cpu = 0; cpu < num_cpu; cpu++) {
-            int fd = open_uprobe(path, offset, -1, (int)cpu, 0);
+        for (int o = 0; o < num_offsets; o++) {
+            int fd = open_uprobe(path, offsets[o], child, -1, 1);
             if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
                 kill(child, SIGKILL);
                 return 1;
             }
             num_channels++;
+        }
+    } else { // -a mode -> monitor all cpus
+        long num_cpu = sysconf(_SC_NPROCESSORS_CONF);
+        if (num_cpu * num_offsets > 1024) {
+            fprintf(stderr, "Too many CPUs x probes (max 1024 events)\n");
+            kill(child, SIGKILL);
+            return 1;
+        }
+
+        // create 1 event channel per cpu
+        for (long cpu = 0; cpu < num_cpu; cpu++) {
+            for (int o = 0; o < num_offsets; o++) {
+                int fd = open_uprobe(path, offsets[o], -1, (int)cpu, 0);
+                if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
+                    kill(child, SIGKILL);
+                    return 1;
+                }
+                num_channels++;
+            }
         }
     }
 
@@ -351,9 +375,10 @@ int main(int argc, char** argv) {
     uint64_t t0 = num_events ? events[0].time : 0;
 
     for (size_t k = 0; k < num_events; k++) {
-        printf("%llu\t%u\t%u\t0x%llx\t0x%llx\t0x%llu\t0x%llu\t0x%llu\t0x%llu\n",
+        printf("%llu\t%u\t%u\t0x%llx\t0x%llx\t%llu\t%llu\t%llu\t%llu\n",
             (unsigned long long)(events[k].time - t0),
-            events[k].pid, events[k].tid,
+            events[k].pid,
+            events[k].tid,
             (unsigned long long)events[k].ip,
             (unsigned long long)events[k].rdi,
             (unsigned long long)events[k].rsi,
