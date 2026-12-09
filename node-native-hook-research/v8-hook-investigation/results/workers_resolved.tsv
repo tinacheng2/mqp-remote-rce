@@ -1,0 +1,15 @@
+time_ns   pid   tid   kind   callback                                                                 script      line  col  function
+37616896  3999  3999  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             workers.js  1     1
+37742300  3999  3999  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             -           -     -    -
+46388108  3999  3999  enter  v8::Shell::WorkerGetMessage(v8::FunctionCallbackInfo<v8::Value> const&)  workers.js  7     3
+49147860  3999  4027  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             unnamed     2     3
+49324016  3999  4027  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             -           -     -    -
+49429708  3999  4027  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             unnamed     3     3
+49462300  3999  4027  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             -           -     -    -
+49494973  3999  4027  enter  v8::Worker::PostMessageOut(v8::FunctionCallbackInfo<v8::Value> const&)   unnamed     4     3
+49553527  3999  4027  exit   v8::Worker::PostMessageOut(v8::FunctionCallbackInfo<v8::Value> const&)   -           -     -    -
+49798779  3999  3999  exit   v8::Shell::WorkerGetMessage(v8::FunctionCallbackInfo<v8::Value> const&)  -           -     -    -
+50091168  3999  3999  enter  v8::Shell::WorkerTerminate(v8::FunctionCallbackInfo<v8::Value> const&)   workers.js  8     3
+50365742  3999  3999  exit   v8::Shell::WorkerTerminate(v8::FunctionCallbackInfo<v8::Value> const&)   -           -     -    -
+50401117  3999  3999  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             workers.js  9     1
+50418781  3999  3999  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)             -           -     -    -
