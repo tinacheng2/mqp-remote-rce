@@ -80,7 +80,7 @@ has_exit = "exit" in kind_of_ip.values()
 
 counts = Counter()
 dropped = 0
-print("time_ns\tpid\ttid" + ("\tkind" if has_exit else "") + "\tcallback" + ("\t\t\t\t\t\t\tscript\tline\tcol\tfunction" if names_file else ""))
+print("time_ns\tpid\ttid" + ("\tkind" if has_exit else "") + "\tcallback" + ("\tscript\tline\tcol\tfunction" if names_file else ""))
 
 for parts in rows:
     t, pid, tid, ip, rdi, rsi, rdx, rcx, r8 = parts

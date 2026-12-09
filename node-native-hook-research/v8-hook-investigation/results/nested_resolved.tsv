@@ -1,0 +1,19 @@
+time_ns   pid   tid   kind   callback                                                            script     line  col  function
+37930659  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        nested.js  1     1
+38191777  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+38370971  3764  3764  enter  v8::Shell::ExecuteFile(v8::FunctionCallbackInfo<v8::Value> const&)  nested.js  2     1
+39665057  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        toy5.js    1     17   f
+39706146  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+39739401  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        toy5.js    1     17   f
+39745639  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+39795007  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        toy5.js    4     1
+39801789  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+43638236  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        toy5.js    1     17   f
+43675756  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+43713236  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        toy5.js    1     17   f
+43719918  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+43742165  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        toy5.js    7     1
+43763117  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
+43774146  3764  3764  exit   v8::Shell::ExecuteFile(v8::FunctionCallbackInfo<v8::Value> const&)  -          -     -    -
+43804791  3764  3764  enter  v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        nested.js  3     1
+43811136  3764  3764  exit   v8::Shell::Print(v8::FunctionCallbackInfo<v8::Value> const&)        -          -     -    -
