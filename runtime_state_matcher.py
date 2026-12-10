@@ -72,35 +72,222 @@ class RuntimeStateMatcher:
                 'bitmap_available': available, 'bitmap_path': path if available else None}
 
 
+class ThreadStateTracker:
+    """Track active native API contexts independently for each TID."""
+
+    def __init__(self):
+        self.stacks = {}
+
+    def enter(self, match):
+        if match["status"] != "matched":
+            raise ValueError("Cannot enter an unmatched DFA state")
+
+        tid = str(match["tid"])
+        stack = self.stacks.setdefault(tid, [])
+        stack.append(match)
+
+        return {
+            "event": "entry",
+            "tid": tid,
+            "state_id": match["state_id"],
+            "depth": len(stack),
+        }
+
+    def exit(self, tid, callback):
+        tid = str(tid)
+        stack = self.stacks.get(tid)
+
+        if not stack:
+            raise ValueError(f"Exit without entry on TID {tid}")
+
+        current = stack[-1]
+
+        if current["callback"] != callback:
+            raise ValueError(
+                f"Callback mismatch on TID {tid}: "
+                f"expected {current['callback']}, got {callback}"
+            )
+
+        completed = stack.pop()
+        previous = stack[-1] if stack else None
+
+        if not stack:
+            del self.stacks[tid]
+
+        return {
+            "event": "exit",
+            "tid": tid,
+            "completed_state_id": completed["state_id"],
+            "restored_state_id": (
+                previous["state_id"] if previous else None
+            ),
+            "depth": len(stack),
+        }
+
+    
+    
+    def process_event(self, event, matcher):
+        """Process a native API entry or exit event."""
+
+        event_type = event["event"].lower()
+
+        if event_type == "entry":
+            match = matcher.match(
+                tid=event["tid"],
+                callback=event["callback"],
+                script=event["script"],
+                line=event["line"],
+                column=event["column"],
+            )
+            return self.enter(match)
+
+        if event_type == "exit":
+            return self.exit(
+                event["tid"],
+                event["callback"],
+            )
+
+        raise ValueError(
+            f"Unknown event type: {event_type}"
+        )
+
+
+
+
+
 def parse_tsv_event(line):
-    fields = line.rstrip('\n').split('\t')
-    if len(fields) < 6 or fields[0] == 'time_ns':
+    fields = line.rstrip("\n").split("\t")
+
+    if not fields or fields[0] in ("time_ns", "# time_ns"):
         return None
+
     try:
         int(fields[0], 0)
-        ln, col = int(fields[4], 0), int(fields[5], 0)
-    except ValueError:
+    except (ValueError, IndexError):
         return None
-    return dict(tid=fields[1], callback=fields[2], script=fields[3], line=ln, column=col)
+
+    # New raw tracer format:
+    # time_ns event pid tid ip rdi rsi rdx rcx r8
+    if len(fields) >= 10 and fields[1] in ("ENTRY", "EXIT"):
+        return {
+            "event": fields[1].lower(),
+            "tid": fields[3],
+            "pid": fields[2],
+            "ip": fields[4],
+            "callback_address": fields[5],
+        }
+
+    # Legacy resolved.tsv format:
+    # time_ns tid callback script line column
+    if len(fields) >= 6:
+        try:
+            ln = int(fields[4], 0)
+            col = int(fields[5], 0)
+        except ValueError:
+            return None
+
+        return {
+            "tid": fields[1],
+            "callback": fields[2],
+            "script": fields[3],
+            "line": ln,
+            "column": col,
+        }
+
+    return None
+
+
+
+def parse_stream_event(line):
+    """Parse legacy TSV or new ENTRY/EXIT events."""
+    line = line.strip()
+
+    if not line:
+        return None
+
+    if line.startswith("{"):
+        event = json.loads(line)
+
+        if event.get("event") not in ("entry", "exit"):
+            raise ValueError("Expected an entry or exit event")
+
+        return event
+
+    event = parse_tsv_event(line)
+
+    if event is None:
+        return None
+
+    # Legacy V8 traces have no event type.
+    # Treat them as standalone matches, not stack entries.
+    if "event" not in event:
+        event["event"] = "legacy"
+
+    return event
+
+
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('callsites')
-    ap.add_argument('--trace', help='Trace TSV; default: stdin (stream)')
-    ap.add_argument('--script', help='Override source name for controlled renamed-script tests')
+    ap.add_argument('--trace', help='Trace file; default: stdin')
+    ap.add_argument('--script', help='Override source name')
     ap.add_argument('--bitmap-index')
+
     args = ap.parse_args()
-    matcher = RuntimeStateMatcher(args.callsites, args.bitmap_index, args.script)
-    stream = open(args.trace, encoding='utf-8') if args.trace else sys.stdin
+
+    matcher = RuntimeStateMatcher(
+        args.callsites,
+        args.bitmap_index,
+        args.script
+    )
+
+    tracker = ThreadStateTracker()
+
+    stream = (
+        open(args.trace, encoding='utf-8')
+        if args.trace else sys.stdin
+    )
+
     try:
         for line in stream:
-            event = parse_tsv_event(line)
-            if event:
-                print(json.dumps(matcher.match(**event)), flush=True)
+            try:
+                event = parse_stream_event(line)
+
+                if event is None:
+                    continue
+
+                if event["event"] == "legacy":
+                    event.pop("event")
+                    result = matcher.match(**event)
+
+                else:
+                        
+                    if event["event"] in ("entry", "exit") and "callback" not in event:
+                        raise ValueError(
+                            "Raw probe event requires callback/source resolution "
+                            "before DFA state tracking"
+                        )
+
+                    result = tracker.process_event(
+                        event, matcher
+                    )
+
+                print(json.dumps(result), flush=True)
+
+            except (ValueError, KeyError, TypeError) as error:
+                print(
+                    json.dumps({
+                        "status": "error",
+                        "message": str(error)
+                    }),
+                    flush=True
+                )
     finally:
         if args.trace:
             stream.close()
+
 
 
 if __name__ == '__main__':

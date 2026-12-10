@@ -26,9 +26,15 @@ Build:
 // registers to sample (rcx=2, rdx=3, rsi=4, rdi=5, r8=16)
 #define REGS_MASK ((1ull<<2)|(1ull<<3)|(1ull<<4)|(1ull<<5)|(1ull<<16))
 
+enum event_kind {
+    EVENT_ENTRY, 
+    EVENT_EXIT
+};
+
 struct event {
     uint64_t time, ip, rdi, rsi, rdx, rcx, r8;
     uint32_t pid, tid;
+    enum event_kind kind; 
 };
 
 static struct event* events;
@@ -41,6 +47,7 @@ struct channel {
     void* base;
     size_t data_size;
     struct perf_event_mmap_page* meta;
+    enum event_kind kind; 
 };
 
 /*
@@ -161,7 +168,7 @@ Params:
     c -> the channel to receive from
     only_pid -> the pid to receive
 */
-static void drain(struct channel* c, pid_t only_pid) {
+static void drain(struct channel* c, pid_t only_pid, enum event_kind kind) {
     struct perf_event_mmap_page* m = c->meta;
     // how far kernel has written
     uint64_t head = __atomic_load_n(&m->data_head, __ATOMIC_ACQUIRE);
@@ -217,6 +224,7 @@ static void drain(struct channel* c, pid_t only_pid) {
 
             // filter events by process id
             if (only_pid <= 0 || (pid_t)e.pid == only_pid) {
+                e.kind = kind; 
                 add_event(e);
             }
         } else if (h.type == PERF_RECORD_LOST) { // handle lost events
@@ -254,14 +262,37 @@ int main(int argc, char** argv) {
         i++;
     }
 
-    if (argc - i < 4 || strcmp(argv[i + 2], "--") != 0) {
-        fprintf(stderr, "usage: %s [-a] BINARY FILE-OFFSET -- COMMAND [ARGS...]\n", argv[0]);
+    
+    if (argc - i < 4) {
+        fprintf(stderr,
+            "usage: %s [-a] BINARY ENTRY-OFFSET "
+            "[EXIT-OFFSET] -- COMMAND [ARGS...]\n",
+            argv[0]);
+        return 2;
+    }
+    
+    const char* path = argv[i];
+    
+    uint64_t entry_offset = strtoull(argv[i + 1], NULL, 0);
+    uint64_t exit_offset = 0;
+    int has_exit_probe = 0;
+    
+    char** cmd;
+    
+    if (strcmp(argv[i + 2], "--") == 0) {
+        // Legacy mode: entry probe only
+        cmd = &argv[i + 3];
+    } else if (argc - i >= 5 &&
+               strcmp(argv[i + 3], "--") == 0) {
+        // New mode: entry and exit probes
+        exit_offset = strtoull(argv[i + 2], NULL, 0);
+        has_exit_probe = 1;
+        cmd = &argv[i + 4];
+    } else {
+        fprintf(stderr, "Invalid probe arguments\n");
         return 2;
     }
 
-    const char* path = argv[i];
-    uint64_t offset = strtoull(argv[i + 1], NULL, 0);
-    char** cmd = &argv[i + 3];
     page_size = sysconf(_SC_PAGESIZE);
 
     // pipe
@@ -286,32 +317,54 @@ int main(int argc, char** argv) {
         _exit(127);
     }
 
-    struct channel chans[1024];
+
+    struct channel chans[2048];
     int num_channels = 0;
 
-    if (!all) { // default mode -> monitor main thread
-        int fd = open_uprobe(path, offset, child, -1, 1);
+    if (!all) {
+        // Entry probe
+        int fd = open_uprobe(path, entry_offset, child, -1, 1);
         if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
             kill(child, SIGKILL);
             return 1;
         }
-        num_channels++;
-    } else { // -a mode -> monitor all cpus
+        chans[num_channels++].kind = EVENT_ENTRY;
+
+        // Optional exit probe
+        if (has_exit_probe) {
+            fd = open_uprobe(path, exit_offset, child, -1, 1);
+            if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
+                kill(child, SIGKILL);
+                return 1;
+            }
+            chans[num_channels++].kind = EVENT_EXIT;
+        }
+
+    } else {
         long num_cpu = sysconf(_SC_NPROCESSORS_CONF);
         if (num_cpu > 1024) {
             num_cpu = 1024;
         }
 
-        // create 1 event channel per cpu
         for (long cpu = 0; cpu < num_cpu; cpu++) {
-            int fd = open_uprobe(path, offset, -1, (int)cpu, 0);
+            int fd = open_uprobe(path, entry_offset, -1, (int)cpu, 0);
             if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
                 kill(child, SIGKILL);
                 return 1;
             }
-            num_channels++;
+            chans[num_channels++].kind = EVENT_ENTRY;
+
+            if (has_exit_probe) {
+                fd = open_uprobe(path, exit_offset, -1, (int)cpu, 0);
+                if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
+                    kill(child, SIGKILL);
+                    return 1;
+                }
+                chans[num_channels++].kind = EVENT_EXIT;
+            }
         }
     }
+
 
     // write character to pipe
     if (write(pfd[1], "x", 1) != 1) {
@@ -320,7 +373,7 @@ int main(int argc, char** argv) {
     close(pfd[1]);
 
     // wait for new performace events
-    struct pollfd pf[1024];
+    struct pollfd pf[2048];
     for (int k = 0; k < num_channels; k++) {
         pf[k].fd = chans[k].fd;
         pf[k].events = POLLIN;
@@ -332,7 +385,7 @@ int main(int argc, char** argv) {
         poll(pf, num_channels, 50);
         // read events from every channel
         for (int k = 0; k < num_channels; k++) {
-            drain(&chans[k], all ? child : 0);
+            drain(&chans[k], all ? child : 0, chans[k].kind);
         }
         // check if child done
         int status;
@@ -343,17 +396,19 @@ int main(int argc, char** argv) {
 
     // final drain
     for (int k = 0; k < num_channels; k++) {
-        drain(&chans[k], all ? child : 0);
+        drain(&chans[k], all ? child : 0, chans[k].kind);
     }
 
     qsort(events, num_events, sizeof *events, cmp_time);
-    printf("# time_ns\tpid\ttid\tip\trdi\trsi\trdx\trcx\tr8\n");
+    printf("# time_ns\tevent\tpid\ttid\tip\trdi\trsi\trdx\trcx\tr8\n");
     uint64_t t0 = num_events ? events[0].time : 0;
 
     for (size_t k = 0; k < num_events; k++) {
-        printf("%llu\t%u\t%u\t0x%llx\t0x%llx\t0x%llu\t0x%llu\t0x%llu\t0x%llu\n",
+        printf("%llu\t%s\t%u\t%u\t0x%llx\t0x%llx\t0x%llu\t0x%llu\t0x%llu\t0x%llu\n",
             (unsigned long long)(events[k].time - t0),
-            events[k].pid, events[k].tid,
+            events[k].kind == EVENT_ENTRY ? "ENTRY" : "EXIT",
+            events[k].pid,
+            events[k].tid,
             (unsigned long long)events[k].ip,
             (unsigned long long)events[k].rdi,
             (unsigned long long)events[k].rsi,
@@ -361,6 +416,7 @@ int main(int argc, char** argv) {
             (unsigned long long)events[k].rcx,
             (unsigned long long)events[k].r8
         );
+
     }
 
     uint32_t seen[64];
