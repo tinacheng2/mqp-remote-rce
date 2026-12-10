@@ -18,9 +18,12 @@ class RuntimeMatcherTests(unittest.TestCase):
         events = [e for e in events if e]
         self.assertEqual(len(events), 6)
         results = [self.matcher.match(**e) for e in events]
-        self.assertEqual([r['status'] for r in results].count('matched'), 4)
-        self.assertEqual([r['status'] for r in results].count('no_callsite'), 2)
-        self.assertTrue(all(r['state_id'] == 1 for r in results if r['status'] == 'matched'))
+        self.assertEqual([r['status'] for r in results].count('matched'), 6)
+        self.assertEqual([r['status'] for r in results].count('no_callsite'), 0)
+        self.assertEqual(
+            [r['state_id'] for r in results],
+            [9, 9, 3, 9, 9, 6]
+        )
 
     def test_other_script_not_misattributed(self):
         r = self.matcher.match(tid=1, callback='x', script='unrelated.js', line=1, column=23)
