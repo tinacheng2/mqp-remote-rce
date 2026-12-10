@@ -20,7 +20,7 @@ trace, binary = sys.argv[1:3]
 names_file = sys.argv[3] if len(sys.argv) == 4 else None
 anchor_name = "v8_api_boundary_hook2" if names_file else "v8_api_boundary_hook"
 syms = []
-anchor = None
+anchor, exit_anchor = None, None
 
 # list symbols contained in executable
 for line in subprocess.check_output(["nm", "-C", binary], text=True).splitlines():
@@ -32,6 +32,8 @@ for line in subprocess.check_output(["nm", "-C", binary], text=True).splitlines(
         # original executable address of hook
         if f[2].split("(")[0] == anchor_name:
             anchor = a
+        if f[2].split("(")[0] == "v8_api_boundary_exit":
+            exit_anchor = a
 
 if anchor is None:
     sys.exit(f"{anchor_name} not found")
@@ -56,6 +58,25 @@ if names_file:
         p = line.rstrip("\n").split("\t", 2)
         if len(p) == 3:
             ids[int(p[1])] = p[2]
+
+rows = []
+for line in open(trace):
+    p = line.split()
+    if len(p) == 9 and p[3].startswith("0x"):
+        rows.append(p)
+
+# find which probe fired
+kind_of_ip = {}
+if exit_anchor is not None:
+    distinct = sorted({int(r[3], 16) for r in rows})
+    bases = {ip - a for ip in distinct for a in (anchor, exit_anchor) if (ip - a) % 4096 == 0}
+    good = [b for b in bases if all(ip in (b + anchor, b + exit_anchor) for ip in distinct)]
+    if len(good) == 1:
+        for ip in distinct:
+            kind_of_ip[ip] = "enter" if ip == good[0] + anchor else "exit"
+    elif len(distinct) > 1:
+        print("warning: could not tell entry rows from exit rows, treating all as entries", file=sys.stderr)
+has_exit = "exit" in kind_of_ip.values()
 
 counts = Counter()
 dropped = 0
@@ -99,4 +120,5 @@ for line in open(trace):
 print(f"\ndropped {dropped} non-callback hits, use '--all' to keep them", file=sys.stderr)
 print("\nhits per callback:", file=sys.stderr)
 for n, c in counts.most_common():
-    print(f"  {c:6d}  {n}", file=sys.stderr)
+    label = f"{n[0]:5s} {n[1]}" if has_exit else n
+    print(f"  {c:6d}  {label}", file=sys.stderr)

@@ -321,6 +321,7 @@ int main(int argc, char** argv) {
     struct channel chans[2048];
     int num_channels = 0;
 
+<<<<<<< HEAD
     if (!all) {
         // Entry probe
         int fd = open_uprobe(path, entry_offset, child, -1, 1);
@@ -348,6 +349,11 @@ int main(int argc, char** argv) {
 
         for (long cpu = 0; cpu < num_cpu; cpu++) {
             int fd = open_uprobe(path, entry_offset, -1, (int)cpu, 0);
+=======
+    if (!all) { // default mode -> monitor main thread
+        for (int o = 0; o < num_offsets; o++) {
+            int fd = open_uprobe(path, offsets[o], child, -1, 1);
+>>>>>>> origin/main
             if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
                 kill(child, SIGKILL);
                 return 1;
@@ -361,6 +367,25 @@ int main(int argc, char** argv) {
                     return 1;
                 }
                 chans[num_channels++].kind = EVENT_EXIT;
+            }
+        }
+    } else { // -a mode -> monitor all cpus
+        long num_cpu = sysconf(_SC_NPROCESSORS_CONF);
+        if (num_cpu * num_offsets > 1024) {
+            fprintf(stderr, "Too many CPUs x probes (max 1024 events)\n");
+            kill(child, SIGKILL);
+            return 1;
+        }
+
+        // create 1 event channel per cpu
+        for (long cpu = 0; cpu < num_cpu; cpu++) {
+            for (int o = 0; o < num_offsets; o++) {
+                int fd = open_uprobe(path, offsets[o], -1, (int)cpu, 0);
+                if (fd < 0 || map_channel(&chans[num_channels], fd) != 0) {
+                    kill(child, SIGKILL);
+                    return 1;
+                }
+                num_channels++;
             }
         }
     }
@@ -404,9 +429,14 @@ int main(int argc, char** argv) {
     uint64_t t0 = num_events ? events[0].time : 0;
 
     for (size_t k = 0; k < num_events; k++) {
+<<<<<<< HEAD
         printf("%llu\t%s\t%u\t%u\t0x%llx\t0x%llx\t0x%llu\t0x%llu\t0x%llu\t0x%llu\n",
             (unsigned long long)(events[k].time - t0),
             events[k].kind == EVENT_ENTRY ? "ENTRY" : "EXIT",
+=======
+        printf("%llu\t%u\t%u\t0x%llx\t0x%llx\t%llu\t%llu\t%llu\t%llu\n",
+            (unsigned long long)(events[k].time - t0),
+>>>>>>> origin/main
             events[k].pid,
             events[k].tid,
             (unsigned long long)events[k].ip,
