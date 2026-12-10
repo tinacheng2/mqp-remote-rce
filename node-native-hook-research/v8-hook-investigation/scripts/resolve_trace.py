@@ -20,7 +20,7 @@ trace, binary = sys.argv[1:3]
 names_file = sys.argv[3] if len(sys.argv) == 4 else None
 anchor_name = "v8_api_boundary_hook2" if names_file else "v8_api_boundary_hook"
 syms = []
-anchor = None
+anchor, exit_anchor = None, None
 
 # list symbols contained in executable
 for line in subprocess.check_output(["nm", "-C", binary], text=True).splitlines():
@@ -32,6 +32,8 @@ for line in subprocess.check_output(["nm", "-C", binary], text=True).splitlines(
         # original executable address of hook
         if f[2].split("(")[0] == anchor_name:
             anchor = a
+        if f[2].split("(")[0] == "v8_api_boundary_exit":
+            exit_anchor = a
 
 if anchor is None:
     sys.exit(f"{anchor_name} not found")
@@ -57,24 +59,45 @@ if names_file:
         if len(p) == 3:
             ids[int(p[1])] = p[2]
 
+rows = []
+for line in open(trace):
+    p = line.split()
+    if len(p) == 9 and p[3].startswith("0x"):
+        rows.append(p)
+
+# find which probe fired
+kind_of_ip = {}
+if exit_anchor is not None:
+    distinct = sorted({int(r[3], 16) for r in rows})
+    bases = {ip - a for ip in distinct for a in (anchor, exit_anchor) if (ip - a) % 4096 == 0}
+    good = [b for b in bases if all(ip in (b + anchor, b + exit_anchor) for ip in distinct)]
+    if len(good) == 1:
+        for ip in distinct:
+            kind_of_ip[ip] = "enter" if ip == good[0] + anchor else "exit"
+    elif len(distinct) > 1:
+        print("warning: could not tell entry rows from exit rows, treating all as entries", file=sys.stderr)
+has_exit = "exit" in kind_of_ip.values()
+
 counts = Counter()
 dropped = 0
-print("time_ns\t\ttid\tcallback" + ("\t\t\t\t\t\t\tscript\tline\tcol\tfunction" if names_file else ""))
+print("time_ns\tpid\ttid" + ("\tkind" if has_exit else "") + "\tcallback" + ("\tscript\tline\tcol\tfunction" if names_file else ""))
 
-for line in open(trace):
-    parts = line.split()
-    if len(parts) != 9 or not parts[3].startswith("0x"):
-        continue
+for parts in rows:
     t, pid, tid, ip, rdi, rsi, rdx, rcx, r8 = parts
+    # exit or entry
+    kind = kind_of_ip.get(int(ip, 16), "enter")
+    a = exit_anchor if kind == "exit" else anchor
     # calculate callback's original address and look up name
-    cb = name(anchor + (int(rdi, 16) - int(ip, 16)))
+    cb = name(a + (int(rdi, 16) - int(ip, 16)))
     # don't print non-api callback vals (i think they are stack/heap vals in rdi)
     if not show_all and (cb == "?" or cb.startswith("data_start")):
         dropped += 1
         continue
-    counts[cb] += 1
-    row = f"{t}\t{tid}\t{cb}"
-    if names_file:
+    counts[(kind, cb) if has_exit else cb] += 1
+    row = f"{t}\t{pid}\t{tid}" + (f"\t{kind}" if has_exit else "") + f"\t{cb}"
+    if names_file and kind == "exit":
+        row += "\t-\t-\t-\t-"
+    elif names_file:
         row += (f"\t{ids.get(int(rsi, 0), '?') if int(rsi, 0) else '-'}\t{rdx}\t{rcx}"
                 f"\t{ids.get(int(r8, 0), '?') if int(r8, 0) else '-'}")
     print(row)
@@ -82,4 +105,5 @@ for line in open(trace):
 print(f"\ndropped {dropped} non-callback hits, use '--all' to keep them", file=sys.stderr)
 print("\nhits per callback:", file=sys.stderr)
 for n, c in counts.most_common():
-    print(f"  {c:6d}  {n}", file=sys.stderr)
+    label = f"{n[0]:5s} {n[1]}" if has_exit else n
+    print(f"  {c:6d}  {label}", file=sys.stderr)
