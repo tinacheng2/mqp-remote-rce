@@ -62,12 +62,35 @@ class ThreadStateTrackerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.tracker.exit("1", "A")
 
+    
     def test_unmatched_entry(self):
-        with self.assertRaises(ValueError):
-            self.tracker.enter({
-                "status": "no_callsite",
-                "tid": "1",
-            })
+        tracker = ThreadStateTracker()
+    
+        unmatched = {
+            "status": "other_script",
+            "tid": "1234",
+            "callback": "unmatched_callback",
+        }
+    
+        result = tracker.enter(unmatched)
+    
+        self.assertEqual(result["event"], "entry")
+        self.assertEqual(result["status"], "other_script")
+        self.assertIsNone(result["state_id"])
+        self.assertEqual(result["depth"], 1)
+    
+        exit_result = tracker.exit(
+            "1234",
+            "unmatched_callback",
+        )
+    
+        self.assertEqual(exit_result["event"], "exit")
+        self.assertIsNone(exit_result["completed_state_id"])
+        self.assertIsNone(exit_result["restored_state_id"])
+        self.assertEqual(exit_result["depth"], 0)
+    
+        self.assertEqual(tracker.stacks, {})
+
 
 
 if __name__ == "__main__":

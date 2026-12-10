@@ -78,51 +78,56 @@ class ThreadStateTracker:
     def __init__(self):
         self.stacks = {}
 
+ 
     def enter(self, match):
-        if match["status"] != "matched":
-            raise ValueError("Cannot enter an unmatched DFA state")
-
         tid = str(match["tid"])
         stack = self.stacks.setdefault(tid, [])
+    
+        # Preserve unmatched callback contexts for correct nesting.
+        # An unmatched context must never authorize a syscall policy.
         stack.append(match)
-
+    
         return {
             "event": "entry",
             "tid": tid,
-            "state_id": match["state_id"],
+            "status": match["status"],
+            "state_id": match.get("state_id"),
             "depth": len(stack),
         }
+
+
 
     def exit(self, tid, callback):
         tid = str(tid)
         stack = self.stacks.get(tid)
-
+    
         if not stack:
             raise ValueError(f"Exit without entry on TID {tid}")
-
+    
         current = stack[-1]
-
+    
         if current["callback"] != callback:
             raise ValueError(
                 f"Callback mismatch on TID {tid}: "
                 f"expected {current['callback']}, got {callback}"
             )
-
+    
         completed = stack.pop()
         previous = stack[-1] if stack else None
-
+    
         if not stack:
             del self.stacks[tid]
-
+    
         return {
             "event": "exit",
             "tid": tid,
-            "completed_state_id": completed["state_id"],
+            "completed_state_id": completed.get("state_id"),
             "restored_state_id": (
-                previous["state_id"] if previous else None
+                previous.get("state_id") if previous else None
             ),
             "depth": len(stack),
         }
+
 
     
     
@@ -139,6 +144,7 @@ class ThreadStateTracker:
                 line=event["line"],
                 column=event["column"],
             )
+            match["callback"] = event["callback"]
             return self.enter(match)
 
         if event_type == "exit":
@@ -155,18 +161,48 @@ class ThreadStateTracker:
 
 
 
+
 def parse_tsv_event(line):
-    fields = line.rstrip("\n").split("\t")
+    """Parse legacy, raw probe, or resolved entry/exit traces."""
+
+    import re
+
+    # Split on tabs or multiple spaces, preserving spaces
+    # inside C++ callback names.
+    fields = re.split(r"\t+| {2,}", line.strip())
 
     if not fields or fields[0] in ("time_ns", "# time_ns"):
         return None
 
     try:
         int(fields[0], 0)
-    except (ValueError, IndexError):
+    except ValueError:
         return None
 
-    # New raw tracer format:
+    # Femke's resolved entry/exit format:
+    # time_ns pid tid kind callback script line col function
+    if len(fields) >= 8 and fields[3].lower() in ("enter", "exit"):
+        kind = fields[3].lower()
+
+        event = {
+            "event": "entry" if kind == "enter" else "exit",
+            "tid": fields[2],
+            "callback": fields[4],
+        }
+
+        if kind == "enter":
+            try:
+                event.update({
+                    "script": fields[5],
+                    "line": int(fields[6], 0),
+                    "column": int(fields[7], 0),
+                })
+            except (ValueError, IndexError):
+                return None
+
+        return event
+
+    # Raw tracer format:
     # time_ns event pid tid ip rdi rsi rdx rcx r8
     if len(fields) >= 10 and fields[1] in ("ENTRY", "EXIT"):
         return {
@@ -177,7 +213,7 @@ def parse_tsv_event(line):
             "callback_address": fields[5],
         }
 
-    # Legacy resolved.tsv format:
+    # Legacy resolved format:
     # time_ns tid callback script line column
     if len(fields) >= 6:
         try:
