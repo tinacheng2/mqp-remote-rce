@@ -1,0 +1,147 @@
+{
+  "schema_version": 2,
+  "source": "/home/cadelgado/v8build/v8/nested.js",
+  "scope": "discovered_policies_only",
+  "matching_status": "static_ast_ranges_not_v8_verified",
+  "functions": [
+    {
+      "function_id": 0,
+      "function_name": "__global__",
+      "policy_path": "__global__/policy.json",
+      "initial_state_id": 0
+    }
+  ],
+  "states": [
+    {
+      "state_id": 0,
+      "function_id": 0,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 1,
+      "function_id": 0,
+      "local_state": "q1",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 2,
+      "function_id": 0,
+      "local_state": "q2",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 3,
+      "function_id": 0,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 4,
+      "function_id": 0,
+      "local_state": "q4",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    }
+  ],
+  "callsites": [
+    {
+      "callsite_id": 0,
+      "function_id": 0,
+      "state_id": 1,
+      "local_state": "q1",
+      "api_candidate": "print",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 1,
+          "column": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 35
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 1,
+          "column": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 35
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 1,
+      "function_id": 0,
+      "state_id": 2,
+      "local_state": "q2",
+      "api_candidate": "load",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 2,
+          "column": 0
+        },
+        "end": {
+          "line": 2,
+          "column": 106
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 2,
+          "column": 0
+        },
+        "end": {
+          "line": 2,
+          "column": 106
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 2,
+      "function_id": 0,
+      "state_id": 3,
+      "local_state": "q3",
+      "api_candidate": "print",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 3,
+          "column": 0
+        },
+        "end": {
+          "line": 3,
+          "column": 34
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 3,
+          "column": 0
+        },
+        "end": {
+          "line": 3,
+          "column": 34
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    }
+  ],
+  "warnings": [
+    "Call-site IDs are build-specific, and AST syntax is not proof of a V8 native event",
+    "Only generated global and top-level function policies are covered; nested/dynamic code may be absent"
+  ],
+  "counts": {
+    "functions": 1,
+    "states": 5,
+    "api_candidates": 3,
+    "exact_call_ranges": 3
+  }
+}

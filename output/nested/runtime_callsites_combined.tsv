@@ -1,0 +1,11 @@
+script	start_line	start_col	end_line	end_col	callsite_id	state_id
+toy5.js	3	0	3	4	0	1
+toy5.js	3	6	3	10	1	2
+toy5.js	4	0	4	26	2	3
+toy5.js	6	0	6	4	3	4
+toy5.js	6	6	6	10	4	5
+toy5.js	7	0	7	21	5	6
+toy5.js	1	16	1	24	6	9
+nested.js	1	0	1	35	1000	1001
+nested.js	2	0	2	106	1001	1002
+nested.js	3	0	3	34	1002	1003
