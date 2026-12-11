@@ -1,0 +1,140 @@
+diff --git a/deps/v8/src/codegen/external-reference.cc b/deps/v8/src/codegen/external-reference.cc
+index fc16f7bc..7757b25f 100644
+--- a/deps/v8/src/codegen/external-reference.cc
++++ b/deps/v8/src/codegen/external-reference.cc
+@@ -2,6 +2,10 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
++#include <atomic>
++#include <cstdio>
++#include<cstdlib>
++
+ #include "src/codegen/external-reference.h"
+ 
+ #include <optional>
+@@ -483,6 +487,42 @@ uint32_t fp16_raw_bits_ieee_to_fp32_raw_bits(uint32_t input) {
+   return std::bit_cast<uint32_t, float>(value);
+ }
+ 
++// --- API boundary hook ---
++// counter that tracks how many times the hook has been called
++static std::atomic<uint64_t> g_api_hook_total{0};
++
++// print the total number of hook calls
++static void ApiBoundaryHookReport() {
++    fprintf(stderr, "[api-hook] total calls: %llu\n", static_cast<unsigned long long>(g_api_hook_total.load()));
++}
++
++// the hook -> plain C symbol with a stable address so a uprobe could attack to it later
++// Parameter:
++//      callback_address -> the address of the native callback v8 is about to execute
++extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook(uintptr_t callback_address) {
++    // check if verbose output is enabled
++    static const bool verbose = getenv("API_HOOK_VERBOSE") != nullptr;
++    
++    // register the report function the first time the hook runs
++    static const bool registered = (atexit(ApiBoundaryHookReport), true);
++    (void)registered;
++    
++    // increment the counter
++    uint64_t n = g_api_hook_total.fetch_add(1, std::memory_order_relaxed) + 1;
++    
++    // print every callback when verbose mode is enabled
++    if (verbose) {
++        // anchor -> address of this function itself
++        // callback - anchor = offset
++        fprintf(stderr, "[api-hook] #%llu callback=%p anchor=%p\n",
++                static_cast<unsigned long long>(n),
++                reinterpret_cast<void*>(callback_address),
++                reinterpret_cast<void*>(&v8_api_boundary_hook));
++    }
++}
++
++FUNCTION_REFERENCE(api_boundary_hook, v8_api_boundary_hook)
++
+ FUNCTION_REFERENCE(ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch,
+                    fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch)
+ 
+diff --git a/deps/v8/src/codegen/external-reference.h b/deps/v8/src/codegen/external-reference.h
+index 702dcf56..b8776a8c 100644
+--- a/deps/v8/src/codegen/external-reference.h
++++ b/deps/v8/src/codegen/external-reference.h
+@@ -175,6 +175,7 @@ enum class IsolateFieldId : uint8_t;
+   V(invalidate_prototype_chains_function,                                      \
+     "JSObject::InvalidatePrototypeChains()")                                   \
+   V(invoke_accessor_getter_callback, "InvokeAccessorGetterCallback")           \
++  V(api_boundary_hook, "ApiBoundaryHook")                                      \
+   V(invoke_function_callback_generic, "InvokeFunctionCallbackGeneric")         \
+   V(invoke_function_callback_optimized, "InvokeFunctionCallbackOptimized")     \
+   V(jsarray_array_join_concat_to_sequential_string,                            \
+diff --git a/deps/v8/src/codegen/x64/macro-assembler-x64.cc b/deps/v8/src/codegen/x64/macro-assembler-x64.cc
+index 243438b5..95e8deea 100644
+--- a/deps/v8/src/codegen/x64/macro-assembler-x64.cc
++++ b/deps/v8/src/codegen/x64/macro-assembler-x64.cc
+@@ -4784,6 +4784,55 @@ void MacroAssembler::CallForDeoptimization(Builtin target, int, Label* exit,
+ void MacroAssembler::Trap() { int3(); }
+ void MacroAssembler::DebugBreak() { int3(); }
+ 
++// --- API boundary hook ---
++// Generates the instructions that call the hook
++// Parameters:
++//      masm -> v8s macro assembler, used to generate machine instructions
++//      function_address -> register containing the address of the native callback
++//      thunk_arg -> register that may need to be preserved
++static void EmitApiBoundaryHook(MacroAssembler* masm, Register function_address, Register thunk_arg) {
++    ASM_CODE_COMMENT_STRING(masm, "API boundary hook");
++    using ER = ExternalReference;
++    
++    // save registers
++    Register saved[4] = {no_reg, no_reg, no_reg, no_reg};
++    int count = 0;
++    
++    auto add = [&](Register r) {
++        if (!r.is_valid()) return;
++        
++        for (int i = 0; i < count; i++) {
++            // register already added
++            if (saved[i] == r) return;
++        }
++        saved[count++] = r;
++    };
++    
++    // rdi
++    add(kCArgRegs[0]);
++    // rsi
++    add(kCArgRegs[1]);
++    add(function_address);
++    add(thunk_arg);
++    
++    // push an even number of words for stack alignment
++    const bool pad = (count % 2) != 0;
++    for (int i = 0; i < count; i++) __ Push(saved[i]);
++    if (pad) __ Push(saved[0]);
++    
++    // move callback address into rdi
++    __ Move(kCArgRegs[0], function_address);
++    
++    // call the hook
++    __ Call(ER::api_boundary_hook());
++    
++    // remove padding register if added
++    if (pad) __ Pop(saved[0]);
++    
++    // restore saved registers
++    for (int i = count - 1; i >= 0; i--) __ Pop(saved[i]);
++}
++    
+ // Calls an API function. Allocates HandleScope, extracts returned value
+ // from handle and propagates exceptions. Clobbers C argument registers
+ // and C caller-saved registers. Restores context. On return removes
+@@ -4835,6 +4884,9 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
+   DCHECK(!AreAliased(thunk_arg,  // incoming parameters
+                      scratch, kScratchRegister, prev_next_address_reg,
+                      prev_limit_reg));
++  // API boundary hook
++  EmitApiBoundaryHook(masm, function_address, thunk_arg);
++
+   {
+     ASM_CODE_COMMENT_STRING(masm,
+                             "Allocate HandleScope in callee-save registers.");
