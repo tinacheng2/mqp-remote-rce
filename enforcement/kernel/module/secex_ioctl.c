@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * secex: the control device, /dev/secex, for root only. The loader installs
- * the DFA state policies through it once and exits; nothing has to keep
- * the device open afterwards.
+ * secex: the control device, /dev/secex, for root only.
+ *
+ * The loader installs the DFA state policies through it once.
+ * The tracer reports DFA state changes and their associated
+ * task identities during runtime.
  */
 #include <linux/capability.h>
 #include <linux/err.h>
@@ -12,8 +14,60 @@
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/uaccess.h>
+#include <linux/sched.h>
+#include <linux/sched/signal.h>
 
 #include "secex.h"
+
+/*
+ * Receive the policy bundle from the userspace loader.
+ *
+ * Validate the request and copy the bundle into kernel memory before
+ * passing it to secex_install(). The temporary bundle is freed after
+ * installation because secex_set_parse() creates its own copy.
+ */
+static long secex_ioc_install(void __user *uarg)
+{
+    struct secex_install_request req;
+    void *bundle;
+    size_t max_size;
+    int ret;
+
+    /* Copy the installation request from userspace. */
+    if (copy_from_user(&req, uarg, sizeof(req)))
+        return -EFAULT;
+
+    /* Calculate the maximum permitted bundle size. */
+    max_size = sizeof(struct secex_bundle_hdr) +
+               (size_t)SECEX_MAX_PROFILES *
+               (SECEX_PROFILE_BYTES +
+                sizeof(struct secex_state_key));
+
+    /* Validate the installation request. */
+    if (req.pad || !req.buf ||
+        req.size < sizeof(struct secex_bundle_hdr) ||
+        req.size > max_size)
+        return -EINVAL;
+
+    /* Allocate memory for the policy bundle. */
+    bundle = kvmalloc(req.size, GFP_KERNEL);
+    if (!bundle)
+        return -ENOMEM;
+
+    /* Copy the policy bundle from userspace. */
+    if (copy_from_user(bundle, u64_to_user_ptr(req.buf), req.size)) {
+        kvfree(bundle);
+        return -EFAULT;
+    }
+
+    /* Validate and install the policy. */
+    ret = secex_install(bundle, req.size);
+
+    /* Free the temporary policy bundle. */
+    kvfree(bundle);
+
+    return ret;
+}
 
 static long secex_ioc_status(void __user *uarg)
 {
@@ -55,48 +109,61 @@ static long secex_ioc_misses(void __user *uarg)
 }
 
 /*
- * Receive a DFA state request from the tracer. For now, validate the
- * request and log its contents to verify communication with userspace.
+ * Receive a DFA state request from the tracer and activate
+ * the corresponding syscall policy for the calling thread.
  *
- * Returning 0 currently confirms receipt of the request, not successful
- * activation of the corresponding syscall policy.
+ * The tracer must issue the request from the thread whose
+ * execution context is changing.
+ *
+ * Returns 0 only when the requested policy has been activated.
  */
 static long secex_ioc_set_state(void __user *uarg)
 {
     struct secex_state_request req;
+    struct secex_set *set;
+    int profile;
 
+    /* Copy the state request from userspace. */
     if (copy_from_user(&req, uarg, sizeof(req)))
         return -EFAULT;
 
+    /* Validate the DFA identifier. */
     if (!memchr(req.dfa_id, '\0', sizeof(req.dfa_id)))
         return -EINVAL;
 
     if (!req.dfa_id[0])
         return -EINVAL;
 
+    /* Validate the process and thread identifiers. */
     if (!req.pid || !req.tid)
         return -EINVAL;
 
-    pr_info("secex: received dfa=%s state=%u pid=%u tid=%u\n",
-            req.dfa_id, req.state, req.pid, req.tid);
+    /* Only allow requests for the calling thread. */
+    if (req.pid != task_tgid_vnr(current) ||
+        req.tid != task_pid_vnr(current))
+        return -EPERM;
+
+    /* Retrieve the installed policy set. */
+    set = secex_active();
+    if (!set)
+        return -ENOENT;
+
+    /* Locate the profile associated with the DFA state. */
+    profile = secex_set_own(set, req.dfa_id, req.state);
+    if (profile < 0)
+        return profile;
+
+    /* Validate the resolved profile index. */
+    if (profile >= set->nr_profiles)
+        return -EINVAL;
 
     /*
-     * Still need to:
-     * - Validate the DFA identifier format.
-     * - Verify that the target thread exists.
-     * - Verify that the thread belongs to the specified process.
-     * - Verify authorization to manage the target thread.
-     * - Locate and validate the corresponding syscall bitmap.
-     * - Activate the authorized policy for the target thread.
-     * - Preserve existing restrictions if activation fails.
-     * - Confirm successful policy activation to the tracer.
+     * Activate the requested profile.
+     *
+     * For initial integration, the privileged tracer is
+     * trusted to report the correct DFA state.
      */
-
-    /*
-     * Temporary confirmation for communication testing between the kernel
-     * and tracer only. Does not confirm policy activation.
-     */
-    return 0;
+    return secex_task_update(set, (u16)profile);
 }
 
 static long secex_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
@@ -107,10 +174,14 @@ static long secex_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 		return -EPERM;
 
 	switch (cmd) {
+	case SECEX_IOC_INSTALL:
+    	return secex_ioc_install(uarg);
 	case SECEX_IOC_STATUS:
 		return secex_ioc_status(uarg);
 	case SECEX_IOC_MISSES:
 		return secex_ioc_misses(uarg);
+	case SECEX_IOC_SET_STATE:
+    	return secex_ioc_set_state(uarg);
 	default:
 		return -ENOTTY;
 	}

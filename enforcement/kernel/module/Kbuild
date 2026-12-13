@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0
+obj-m := secex.o
+
+secex-y := secex_main.o \
+	   secex_ioctl.o \
+	   secex_profile.o \
+	   secex_stack.o \
+	   secex_filter.o

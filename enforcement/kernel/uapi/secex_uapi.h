@@ -17,6 +17,8 @@
  * Version 4: reserved for the Node.js DFA adaptation.
  */
 #define SECEX_ABI_VERSION   4
+#define SECEX_MAX_PROFILES   65535
+#define SECEX_BUNDLE_MAGIC   0x53454358
 
 /*
  * A profile is a bitmap over native x86-64 syscall numbers: syscall n is bit
@@ -25,6 +27,7 @@
 #define SECEX_NR_SYSCALLS   512
 #define SECEX_PROFILE_BYTES (SECEX_NR_SYSCALLS / 8)
 
+#define SECEX_DFA_ID_LEN 128
 
 /*
  * What happens to a syscall the current profile does not list: a miss.
@@ -53,10 +56,23 @@ enum secex_mode {
  * receives the current state and its associated task identity.
  */
 struct secex_state_request {
-    char dfa_id[128];
+    char dfa_id[SECEX_DFA_ID_LEN];
     __u32 state;
     __u32 pid;
     __u32 tid;
+};
+
+/*
+ * Install a policy bundle containing syscall bitmaps and DFA state keys.
+ *
+ * @buf: userspace pointer to the policy bundle.
+ * @size: total size of the policy bundle in bytes.
+ * @pad: reserved, must be zero.
+ */
+struct secex_install_request {
+    __u64 buf;
+    __u32 size;
+    __u32 pad;
 };
 
 /*
@@ -79,13 +95,37 @@ struct secex_status {
  * What each profile missed: the syscalls that tasks made while in the
  * profile and that it does not list.
  *
- * The representation and ordering of the profile miss table must be
- * defined for the DFA-based profile architecture.
+ * The missed bitmaps follow the same ordering as the installed
+ * syscall profiles and their corresponding DFA state keys.
  */
 struct secex_misses {
     __u64 buf;    /* user pointer to the table */
     __u32 nr_profiles;
     __u32 pad;
+};
+
+/*
+ * Header of the policy bundle passed in by the loader.
+ *
+ * The header is followed by two tables:
+ *   1. Syscall profile bitmaps.
+ *   2. DFA state identifiers.
+ *
+ * Both tables contain nr_profiles entries.
+ */
+struct secex_bundle_hdr {
+    __u32 magic;
+    __u32 version;
+    __u32 size;
+    __u32 mode;
+    __u32 nr_profiles;
+    __u32 pad[3];
+};
+
+/* Identifies a state within a DFA. */
+struct secex_state_key {
+    char dfa_id[SECEX_DFA_ID_LEN];
+    __u32 state;
 };
 
 #define SECEX_IOC_MAGIC    0x17
@@ -103,5 +143,12 @@ struct secex_misses {
  * State tracking is performed by the tracer rather than the module.
  */
 #define SECEX_IOC_SET_STATE _IOW(SECEX_IOC_MAGIC, 6, struct secex_state_request)
+
+/*
+ * Install the DFA policy bundle into the kernel.
+ * Only one policy bundle may be installed per module load.
+ */
+#define SECEX_IOC_INSTALL \
+    _IOW(SECEX_IOC_MAGIC, 1, struct secex_install_request)
 
 #endif /* _SECEX_UAPI_H */
