@@ -1,0 +1,230 @@
+{
+  "schema_version": 2,
+  "source": "/tmp/node_dfa_direct_test.js",
+  "scope": "discovered_policies_only",
+  "matching_status": "static_ast_ranges_not_v8_verified",
+  "functions": [
+    {
+      "function_id": 0,
+      "function_name": "__global__",
+      "policy_path": "__global__/policy.json",
+      "initial_state_id": 0
+    },
+    {
+      "function_id": 1,
+      "function_name": "testCallback",
+      "policy_path": "testCallback/policy.json",
+      "initial_state_id": 3
+    }
+  ],
+  "states": [
+    {
+      "state_id": 0,
+      "function_id": 0,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 1,
+      "function_id": 0,
+      "local_state": "q1",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 2,
+      "function_id": 0,
+      "local_state": "q2",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 3,
+      "function_id": 1,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 4,
+      "function_id": 1,
+      "local_state": "q1",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 5,
+      "function_id": 1,
+      "local_state": "q2",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 6,
+      "function_id": 1,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 7,
+      "function_id": 1,
+      "local_state": "q4",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    }
+  ],
+  "callsites": [
+    {
+      "callsite_id": 0,
+      "function_id": 0,
+      "state_id": 1,
+      "local_state": "q1",
+      "api_candidate": "testCallback",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 7,
+          "column": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 14
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 7,
+          "column": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 14
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 1,
+      "function_id": 1,
+      "state_id": 4,
+      "local_state": "q1",
+      "api_candidate": "Buffer.alloc",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 2,
+          "column": 4
+        },
+        "end": {
+          "line": 2,
+          "column": 36
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 2,
+          "column": 19
+        },
+        "end": {
+          "line": 2,
+          "column": 35
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 2,
+      "function_id": 1,
+      "state_id": 5,
+      "local_state": "q2",
+      "api_candidate": "buffer.writeUInt8",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 3,
+          "column": 4
+        },
+        "end": {
+          "line": 3,
+          "column": 28
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 3,
+          "column": 4
+        },
+        "end": {
+          "line": 3,
+          "column": 28
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 3,
+      "function_id": 1,
+      "state_id": 6,
+      "local_state": "q3",
+      "api_candidate": "buffer.readUInt8",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 4,
+          "column": 4
+        },
+        "end": {
+          "line": 4,
+          "column": 53
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 4,
+          "column": 33
+        },
+        "end": {
+          "line": 4,
+          "column": 52
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 4,
+      "function_id": 1,
+      "state_id": 6,
+      "local_state": "q3",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 4,
+          "column": 4
+        },
+        "end": {
+          "line": 4,
+          "column": 53
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 4,
+          "column": 4
+        },
+        "end": {
+          "line": 4,
+          "column": 53
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    }
+  ],
+  "warnings": [
+    "Call-site IDs are build-specific, and AST syntax is not proof of a V8 native event",
+    "Only generated global and top-level function policies are covered; nested/dynamic code may be absent"
+  ],
+  "counts": {
+    "functions": 2,
+    "states": 8,
+    "api_candidates": 5,
+    "exact_call_ranges": 5
+  }
+}

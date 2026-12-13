@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "name": "__global__",
+  "initial_state": "q0",
+  "states": {
+    "q0": {
+      "cfg_node_id": 0,
+      "node_type": "entry",
+      "location": null,
+      "callee": "None",
+      "object": null,
+      "parameters": null,
+      "apis": [],
+      "api_extraction_status": "structural",
+      "api_resolutions": {},
+      "mapped_syscalls": [],
+      "allowed_syscalls": null,
+      "mapping_status": "no_candidate",
+      "terminal": false,
+      "state_class": "structural",
+      "classification_confidence": "structural",
+      "requires_baseline": true
+    },
+    "q1": {
+      "cfg_node_id": 1,
+      "node_type": "CallExpression",
+      "location": {
+        "start": {
+          "line": 7,
+          "column": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 14
+        }
+      },
+      "callee": {
+        "type": "Identifier",
+        "name": "testCallback",
+        "range": [
+          151,
+          163
+        ],
+        "loc": {
+          "start": {
+            "line": 7,
+            "column": 0
+          },
+          "end": {
+            "line": 7,
+            "column": 12
+          }
+        }
+      },
+      "object": null,
+      "parameters": null,
+      "apis": [
+        "testCallback"
+      ],
+      "api_extraction_status": "ast_scanned",
+      "api_resolutions": {
+        "testCallback": {
+          "candidate": "testCallback",
+          "mapping_key": null,
+          "identity_status": "syntactic_unverified",
+          "native_bindings": {},
+          "missing_native_mappings": [],
+          "syscalls": [],
+          "mapping_status": "unresolved",
+          "reason": "API absent or unsupported expression"
+        }
+      },
+      "mapped_syscalls": [],
+      "allowed_syscalls": null,
+      "mapping_status": "unresolved",
+      "terminal": false,
+      "state_class": "unresolved",
+      "classification_confidence": "incomplete_mapping",
+      "requires_baseline": true
+    },
+    "q2": {
+      "cfg_node_id": 2,
+      "node_type": "exit",
+      "location": null,
+      "callee": "None",
+      "object": null,
+      "parameters": null,
+      "apis": [],
+      "api_extraction_status": "structural",
+      "api_resolutions": {},
+      "mapped_syscalls": [],
+      "allowed_syscalls": null,
+      "mapping_status": "no_candidate",
+      "terminal": true,
+      "state_class": "structural",
+      "classification_confidence": "structural",
+      "requires_baseline": true
+    }
+  },
+  "transitions": [
+    {
+      "from": "q0",
+      "event": "edge:0:1:0",
+      "to": "q1",
+      "cfg_edge_type": "normal",
+      "cfg_edge_index": 0
+    },
+    {
+      "from": "q1",
+      "event": "edge:1:2:0",
+      "to": "q2",
+      "cfg_edge_type": "normal",
+      "cfg_edge_index": 1
+    }
+  ],
+  "metadata": {
+    "source_format": "source_to_apis/cfg.js",
+    "state_granularity": "CFG node (not necessarily basic block)",
+    "transition_semantics": "opaque CFG edge IDs; runtime instrumentation pending",
+    "automaton_status": "partial dfa",
+    "unreachable_states": [],
+    "syscall_policy_status": "mapping_evidence_only",
+    "mapping_summary": {
+      "resolved": 0,
+      "partial": 0,
+      "unresolved": 1,
+      "no_candidate": 2
+    },
+    "enforcement_ready": false,
+    "limitations": [
+      "API identities are syntactic and not yet verified",
+      "Mapping data has not been proven complete",
+      "Some runtime syscalls may occur outside mapped API calls",
+      "Async callbacks and worker-pool execution are not modeled",
+      "State transitions are not yet linked to runtime instrumentation"
+    ]
+  }
+}

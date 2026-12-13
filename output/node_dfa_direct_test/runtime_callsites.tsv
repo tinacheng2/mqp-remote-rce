@@ -1,0 +1,6 @@
+script	start_line	start_col	end_line	end_col	callsite_id	state_id
+node_dfa_direct_test.js	7	0	7	14	0	1
+node_dfa_direct_test.js	2	19	2	35	1	4
+node_dfa_direct_test.js	3	4	3	28	2	5
+node_dfa_direct_test.js	4	33	4	52	3	6
+node_dfa_direct_test.js	4	4	4	53	4	6

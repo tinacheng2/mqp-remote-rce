@@ -1,8 +1,11 @@
 diff --git a/deps/v8/src/codegen/external-reference.cc b/deps/v8/src/codegen/external-reference.cc
-index fc16f7bc..7757b25f 100644
+index fc16f7bc..ad08b513 100644
 --- a/deps/v8/src/codegen/external-reference.cc
 +++ b/deps/v8/src/codegen/external-reference.cc
-@@ -2,6 +2,10 @@
+@@ -1,7 +1,22 @@
++#include <array>
++#include <vector>
+ // Copyright 2018 the V8 project authors. All rights reserved.
  // Use of this source code is governed by a BSD-style license that can be
  // found in the LICENSE file.
  
@@ -10,10 +13,19 @@ index fc16f7bc..7757b25f 100644
 +#include <cstdio>
 +#include<cstdlib>
 +
++#include <mutex>
++#include <string>
++#include <unordered_map>
++
++#include "include/v8-isolate.h"
++#include "include/v8-local-handle.h"
++#include "include/v8-message.h"
++#include "include/v8-primitive.h"
++#include "include/v8-isolate.h"
  #include "src/codegen/external-reference.h"
  
  #include <optional>
-@@ -483,6 +487,42 @@ uint32_t fp16_raw_bits_ieee_to_fp32_raw_bits(uint32_t input) {
+@@ -483,6 +498,553 @@ uint32_t fp16_raw_bits_ieee_to_fp32_raw_bits(uint32_t input) {
    return std::bit_cast<uint32_t, float>(value);
  }
  
@@ -29,17 +41,397 @@ index fc16f7bc..7757b25f 100644
 +// the hook -> plain C symbol with a stable address so a uprobe could attack to it later
 +// Parameter:
 +//      callback_address -> the address of the native callback v8 is about to execute
++
++
++
++// --- JS location capture ---
++// This function allows a uprobe to read its 5 args from registers
++extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook2(
++    uintptr_t callback_address, uint64_t script_id, uint64_t line, uint64_t column, uint64_t function_id) {
++    __asm__ volatile("" : : "r"(callback_address), "r"(script_id), "r"(line), "r"(column), "r"(function_id) : "memory");
++
++    if (getenv("API_HOOK_JS_DEBUG") != nullptr) {
++        fprintf(stderr,
++            "[api-js] callback=%p script=%llu line=%llu column=%llu function=%llu\n",
++            reinterpret_cast<void*>(callback_address),
++            static_cast<unsigned long long>(script_id),
++            static_cast<unsigned long long>(line),
++            static_cast<unsigned long long>(column),
++            static_cast<unsigned long long>(function_id));
++    }
++
++}
++
++// integer id for script or function name
++static uint64_t ApiHookIdFor(const char* kind, const std::string& name) {
++    static std::mutex* mu = new std::mutex();
++    // map for name and integer id
++    static auto* ids = new std::unordered_map<std::string, uint64_t>();
++    static FILE* names = [] {
++        const char* p = getenv("API_HOOK_NAMES");
++        return p ? fopen(p, "w") : nullptr;
++    }();
++
++    std::lock_guard<std::mutex> lock(*mu);
++    // create key using type (script or function) and name
++    std::string key = std::string(kind) + ":" + name;
++    auto it = ids->find(key);
++    if (it != ids->end()) {
++        return it->second;
++    }
++
++    uint64_t id = ids->size() + 1;
++    (*ids)[key] = id;
++    if (names != nullptr) {
++        fprintf(names, "%s\t%llu\t%s\n", kind, static_cast<unsigned long long>(id), name.c_str());
++        fflush(names);
++    }
++    return id;
++}
++
++// converts V8 strings into regular C++ strings
++static std::string ApiHookUtf8(v8::Isolate* isolate, v8::Local<v8::String> s) {
++    if (s.IsEmpty()) {
++        return std::string();
++    }
++    // convert V8 string to utf
++    v8::String::Utf8Value utf8(isolate, s);
++
++    return *utf8 != nullptr ? std::string(*utf8, static_cast<size_t>(utf8.length())) : std::string();
++}
++
++// finds JS stack frame associated with callback, extracts script name, function name, line, column
++struct RuntimeDfaCallsite {
++    std::string script;
++    unsigned start_line;
++    unsigned start_col;
++    unsigned end_line;
++    unsigned end_col;
++    unsigned callsite_id;
++    unsigned state_id;
++};
++
++static const std::vector<RuntimeDfaCallsite>& RuntimeDfaCallsites() {
++    static const auto* callsites = [] {
++        auto* result = new std::vector<RuntimeDfaCallsite>();
++
++        const char* path = getenv("API_DFA_CALLSITES");
++        if (!path) return result;
++
++        FILE* file = fopen(path, "r");
++        if (!file) {
++            fprintf(stderr, "[DFA-RUNTIME] Cannot open %s\n", path);
++            return result;
++        }
++
++        char buffer[1024];
++
++        while (fgets(buffer, sizeof(buffer), file)) {
++            char script[512];
++            RuntimeDfaCallsite entry;
++
++            if (sscanf(buffer, "%511s %u %u %u %u %u %u",
++                       script,
++                       &entry.start_line,
++                       &entry.start_col,
++                       &entry.end_line,
++                       &entry.end_col,
++                       &entry.callsite_id,
++                       &entry.state_id) != 7) {
++                continue;
++            }
++
++            entry.script = script;
++            result->push_back(entry);
++        }
++
++        fclose(file);
++
++        fprintf(stderr,
++                "[DFA-RUNTIME] Loaded %zu callsites\n",
++                result->size());
++
++        return result;
++    }();
++
++    return *callsites;
++}
++
++[[maybe_unused]] static const RuntimeDfaCallsite* RuntimeDfaLookup(
++    const std::string& source,
++    unsigned line,
++    unsigned column) {
++
++    // V8 uses 1-based columns; the AST uses 0-based columns.
++    if (column == 0) return nullptr;
++    unsigned ast_column = column - 1;
++
++    // Match source filename rather than its absolute path.
++    size_t slash = source.find_last_of("/\\");
++    std::string script = (
++        slash == std::string::npos
++        ? source
++        : source.substr(slash + 1)
++    );
++
++    const RuntimeDfaCallsite* best = nullptr;
++
++    for (const auto& entry : RuntimeDfaCallsites()) {
++        if (entry.script != script) continue;
++
++        bool after_start =
++            line > entry.start_line ||
++            (line == entry.start_line &&
++             ast_column >= entry.start_col);
++
++        bool before_end =
++            line < entry.end_line ||
++            (line == entry.end_line &&
++             ast_column <= entry.end_col);
++
++        if (!after_start || !before_end) continue;
++
++        // Prefer the narrowest enclosing call expression.
++        if (!best ||
++            entry.start_line > best->start_line ||
++            (entry.start_line == best->start_line &&
++             entry.start_col > best->start_col)) {
++            best = &entry;
++        }
++    }
++
++    return best;
++}
++
++
++
++struct RuntimeDfaPolicy {
++    std::array<unsigned char, 64> bitmap;
++};
++
++static const std::unordered_map<unsigned, RuntimeDfaPolicy>&
++RuntimeDfaPolicies() {
++    static const auto* policies = [] {
++        auto* result =
++            new std::unordered_map<unsigned, RuntimeDfaPolicy>();
++
++        const char* path = getenv("API_DFA_BITMAPS");
++        if (!path) return result;
++
++        FILE* table = fopen(path, "r");
++        if (!table) {
++            fprintf(stderr,
++                    "[DFA-RUNTIME] Cannot open bitmap table: %s\n",
++                    path);
++            return result;
++        }
++
++        char buffer[4096];
++
++        while (fgets(buffer, sizeof(buffer), table)) {
++            unsigned state_id;
++            char bitmap_path[3072];
++
++            if (sscanf(buffer, "%u %3071s",
++                       &state_id, bitmap_path) != 2) {
++                continue;
++            }
++
++            FILE* file = fopen(bitmap_path, "rb");
++            if (!file) {
++                fprintf(stderr,
++                        "[DFA-RUNTIME] Missing bitmap: %s\n",
++                        bitmap_path);
++                continue;
++            }
++
++            RuntimeDfaPolicy policy{};
++
++            size_t bytes = fread(
++                policy.bitmap.data(),
++                1,
++                policy.bitmap.size(),
++                file
++            );
++
++            // Confirm there are exactly 64 bytes.
++            int extra = fgetc(file);
++            fclose(file);
++
++            if (bytes != 64 || extra != EOF) {
++                fprintf(stderr,
++                        "[DFA-RUNTIME] Invalid bitmap: %s\n",
++                        bitmap_path);
++                continue;
++            }
++
++            (*result)[state_id] = policy;
++        }
++
++        fclose(table);
++
++        fprintf(stderr,
++                "[DFA-RUNTIME] Loaded %zu syscall policies\n",
++                result->size());
++
++        return result;
++    }();
++
++    return *policies;
++}
++
++[[maybe_unused]] static const RuntimeDfaPolicy* RuntimeDfaSelectPolicy(
++    unsigned state_id) {
++
++    const auto& policies = RuntimeDfaPolicies();
++
++    auto it = policies.find(state_id);
++
++    if (it == policies.end()) {
++        return nullptr;
++    }
++
++    return &it->second;
++}
++
++
++struct RuntimeDfaContext {
++    uintptr_t callback_address = 0;
++    int64_t state_id = -1;
++    const RuntimeDfaPolicy* policy = nullptr;
++};
++
++// Per-thread stack of active native callback contexts.
++static const uint32_t kApiHookMaxDepth = 256;
++static thread_local RuntimeDfaContext g_api_cb_stack[kApiHookMaxDepth];
++static thread_local uint32_t g_api_cb_depth = 0;
++
++static inline void ApiHookPushCallback(uintptr_t callback_address) {
++    uint32_t d = g_api_cb_depth++;
++
++    if (d < kApiHookMaxDepth) {
++        g_api_cb_stack[d] = {callback_address, -1, nullptr};
++    }
++}
++
++
++
++static void ApiHookCaptureJsLocation(uintptr_t callback_address) {
++    // only run when JS location capture enabled
++    static const bool enabled = getenv("API_HOOK_JS") != nullptr;
++    if (!enabled) return;
++
++    // prevent recursive capture
++    static thread_local bool busy = false;
++    if (busy) return;
++    busy = true;
++
++    v8::Isolate* isolate = v8::Isolate::TryGetCurrent();
++    if (isolate != nullptr) {
++        v8::HandleScope scope(isolate);
++        // capture JS call stack
++        v8::Local<v8::StackTrace> trace = v8::StackTrace::CurrentStackTrace(isolate, 10);
++        // num frames captured
++        const int n = trace.IsEmpty() ? 0 : trace->GetFrameCount();
++
++        // examine captured frames
++        int pick = -1;
++        for (int i = 0; i < n && pick < 0; i++) {
++            std::string script = ApiHookUtf8(isolate, trace->GetFrame(isolate, i)->GetScriptName());
++            // skip internal frames
++            if (!script.empty() && script.compare(0, 5, "node:") != 0) {
++                pick = i;
++            }
++        }
++
++        if (pick < 0 && n > 0) pick = 0;
++        uint64_t script_id = 0, line = 0, column = 0, function_id = 0;
++
++        // extract selected frame's info
++
++        if (pick >= 0) {
++            v8::Local<v8::StackFrame> frame = trace->GetFrame(isolate, pick);
++
++            std::string source =
++                ApiHookUtf8(isolate, frame->GetScriptName());
++
++            script_id = ApiHookIdFor("script", source);
++
++            function_id = ApiHookIdFor(
++                "function",
++                ApiHookUtf8(isolate, frame->GetFunctionName())
++            );
++
++            line = static_cast<uint64_t>(frame->GetLineNumber());
++            column = static_cast<uint64_t>(frame->GetColumn());
++
++            // Match the live JavaScript location to a static DFA state.
++            if (getenv("API_DFA_CALLSITES") != nullptr &&
++                line > 0 && column > 0) {
++
++                const RuntimeDfaCallsite* match = RuntimeDfaLookup(
++                    source,
++                    static_cast<unsigned>(line),
++                    static_cast<unsigned>(column)
++                );
++
++                
++                const RuntimeDfaPolicy* policy =
++                    match ? RuntimeDfaSelectPolicy(match->state_id) : nullptr;
++                
++                // Always update the callback context, regardless of debug mode.
++                if (g_api_cb_depth > 0 &&
++                    g_api_cb_depth <= kApiHookMaxDepth) {
++                
++                    RuntimeDfaContext& current =
++                        g_api_cb_stack[g_api_cb_depth - 1];
++                
++                    current.state_id = match ? match->state_id : -1;
++                    current.policy = policy;
++                }
++                
++                // Only diagnostic output depends on API_DFA_DEBUG.
++                if (getenv("API_DFA_DEBUG") != nullptr) {
++                    if (match) {
++                        fprintf(stderr,
++                            "[DFA-RUNTIME] MATCH callsite=%u state=%u "
++                            "policy=%s marker=0x%02x\n",
++                            match->callsite_id,
++                            match->state_id,
++                            policy ? "AVAILABLE" : "UNAVAILABLE",
++                            policy
++                                ? static_cast<unsigned>(policy->bitmap[63])
++                                : 0u);
++                    } else {
++                        fprintf(stderr,
++                            "[DFA-RUNTIME] UNMATCHED %s:%llu:%llu\n",
++                            source.c_str(),
++                            static_cast<unsigned long long>(line),
++                            static_cast<unsigned long long>(column));
++                    }
++                }
++
++            }
++        }
++
++        v8_api_boundary_hook2(callback_address, script_id, line, column, function_id);
++    }
++    busy = false;
++}
++
 +extern "C" __attribute__((noinline, used)) void v8_api_boundary_hook(uintptr_t callback_address) {
 +    // check if verbose output is enabled
 +    static const bool verbose = getenv("API_HOOK_VERBOSE") != nullptr;
-+    
++
 +    // register the report function the first time the hook runs
 +    static const bool registered = (atexit(ApiBoundaryHookReport), true);
 +    (void)registered;
-+    
++
 +    // increment the counter
 +    uint64_t n = g_api_hook_total.fetch_add(1, std::memory_order_relaxed) + 1;
-+    
++ApiHookPushCallback(callback_address);
++ApiHookCaptureJsLocation(callback_address);
++
 +    // print every callback when verbose mode is enabled
 +    if (verbose) {
 +        // anchor -> address of this function itself
@@ -51,28 +443,160 @@ index fc16f7bc..7757b25f 100644
 +    }
 +}
 +
-+FUNCTION_REFERENCE(api_boundary_hook, v8_api_boundary_hook)
++// --- hook trampoline ---
++// Saves the caller-saved integer registers (to preserve 16-byte alignment)
++extern "C" uintptr_t v8_api_hook_current_callback();
++extern "C" void v8_api_boundary_hook_tramp();
++extern "C" __attribute__((noinline, used)) uintptr_t v8_api_hook_current_callback() {
++    // get current isolate
++    v8::Isolate* isolate = v8::Isolate::TryGetCurrent();
++    if (isolate == nullptr) return 0;
++    // retrieve callback address
++    return reinterpret_cast<Isolate*>(isolate)->thread_local_top()->c_function_;
++}
++// assembly trampoline
++asm(R"(
++    .text
++    .globl v8_api_boundary_hook_tramp
++    .type v8_api_boundary_hook_tramp,@function
++v8_api_boundary_hook_tramp:
++    endbr64
++    push %rax
++    push %rcx
++    push %rdx
++    push %rsi
++    push %rdi
++    push %r8
++    push %r9
++    push %r10
++    push %r11
++
++    call v8_api_hook_current_callback@PLT
++    mov %rax, %rdi
++    call v8_api_boundary_hook@PLT
++
++    pop %r11
++    pop %r10
++    pop %r9
++    pop %r8
++    pop %rdi
++    pop %rsi
++    pop %rdx
++    pop %rcx
++    pop %rax
++    ret
++    .size v8_api_boundary_hook_tramp, .-v8_api_boundary_hook_tramp
++)");
++
++// --- API boundary exit hook ---
++// Runs right after a native API callback returns
++static std::atomic<uint64_t> g_api_exit_total{0};
++// print total number of exits when the process finishes
++static void ApiBoundaryExitReport() {
++    fprintf(stderr, "[api-hook] total exits: %llu\n", static_cast<unsigned long long>(g_api_exit_total.load()));
++}
++
++// Pops the callback pushed by the matching entry
++extern "C" __attribute__((noinline, used)) uintptr_t v8_api_hook_pop_callback() {
++    // stack empty
++    if (g_api_cb_depth == 0) {
++        return 0;
++    }
++    // decrease depth
++    uint32_t d = --g_api_cb_depth;
++    // retrieve callback address from previous stack position
++    return d < kApiHookMaxDepth ? g_api_cb_stack[d].callback_address : 0;
++}
++
++// exit function to attach uprobe to
++extern "C" __attribute__((noinline, used)) void v8_api_boundary_exit(uintptr_t callback_address) {
++    // register exit reporting function to run when done
++    static const bool registered = (atexit(ApiBoundaryExitReport), true);
++    (void)registered;
++    (void)callback_address;
++    g_api_exit_total.fetch_add(1, std::memory_order_relaxed);
++    
++    if (getenv("API_DFA_DEBUG") != nullptr) {
++        const RuntimeDfaContext* active =
++            (g_api_cb_depth > 0 &&
++             g_api_cb_depth <= kApiHookMaxDepth)
++                ? &g_api_cb_stack[g_api_cb_depth - 1]
++                : nullptr;
++    
++        fprintf(stderr,
++            "[DFA-RUNTIME] EXIT callback=%p "
++            "restored_state=%lld policy=%s marker=0x%02x depth=%u\n",
++            reinterpret_cast<void*>(callback_address),
++            static_cast<long long>(
++                active ? active->state_id : -1
++            ),
++            active && active->policy ? "AVAILABLE" : "UNAVAILABLE",
++            active && active->policy
++                ? static_cast<unsigned>(active->policy->bitmap[63])
++                : 0u,
++            g_api_cb_depth);
++    }
++
++}
++
++// assembly trampoline
++extern "C" void v8_api_boundary_exit_tramp();
++asm(R"(
++    .text
++    .globl v8_api_boundary_exit_tramp
++    .type v8_api_boundary_exit_tramp,@function
++v8_api_boundary_exit_tramp:
++    endbr64
++    push %rax
++    push %rcx
++    push %rdx
++    push %rsi
++    push %rdi
++    push %r8
++    push %r9
++    push %r10
++    push %r11
++
++    call v8_api_hook_pop_callback@PLT
++    mov %rax, %rdi
++    call v8_api_boundary_exit@PLT
++
++    pop %r11
++    pop %r10
++    pop %r9
++    pop %r8
++    pop %rdi
++    pop %rsi
++    pop %rdx
++    pop %rcx
++    pop %rax
++    ret
++    .size v8_api_boundary_exit_tramp, .-v8_api_boundary_exit_tramp
++)");
++FUNCTION_REFERENCE(api_boundary_hook, v8_api_boundary_hook_tramp)
++FUNCTION_REFERENCE(api_boundary_exit_hook, v8_api_boundary_exit_tramp)
 +
  FUNCTION_REFERENCE(ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch,
                     fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch)
  
 diff --git a/deps/v8/src/codegen/external-reference.h b/deps/v8/src/codegen/external-reference.h
-index 702dcf56..b8776a8c 100644
+index 702dcf56..056d0ad9 100644
 --- a/deps/v8/src/codegen/external-reference.h
 +++ b/deps/v8/src/codegen/external-reference.h
-@@ -175,6 +175,7 @@ enum class IsolateFieldId : uint8_t;
+@@ -175,6 +175,8 @@ enum class IsolateFieldId : uint8_t;
    V(invalidate_prototype_chains_function,                                      \
      "JSObject::InvalidatePrototypeChains()")                                   \
    V(invoke_accessor_getter_callback, "InvokeAccessorGetterCallback")           \
 +  V(api_boundary_hook, "ApiBoundaryHook")                                      \
++  V(api_boundary_exit_hook, "ApiBoundaryExitHook")\
    V(invoke_function_callback_generic, "InvokeFunctionCallbackGeneric")         \
    V(invoke_function_callback_optimized, "InvokeFunctionCallbackOptimized")     \
    V(jsarray_array_join_concat_to_sequential_string,                            \
 diff --git a/deps/v8/src/codegen/x64/macro-assembler-x64.cc b/deps/v8/src/codegen/x64/macro-assembler-x64.cc
-index 243438b5..95e8deea 100644
+index 243438b5..e0cfe96a 100644
 --- a/deps/v8/src/codegen/x64/macro-assembler-x64.cc
 +++ b/deps/v8/src/codegen/x64/macro-assembler-x64.cc
-@@ -4784,6 +4784,55 @@ void MacroAssembler::CallForDeoptimization(Builtin target, int, Label* exit,
+@@ -4784,6 +4784,66 @@ void MacroAssembler::CallForDeoptimization(Builtin target, int, Label* exit,
  void MacroAssembler::Trap() { int3(); }
  void MacroAssembler::DebugBreak() { int3(); }
  
@@ -82,7 +606,18 @@ index 243438b5..95e8deea 100644
 +//      masm -> v8s macro assembler, used to generate machine instructions
 +//      function_address -> register containing the address of the native callback
 +//      thunk_arg -> register that may need to be preserved
-+static void EmitApiBoundaryHook(MacroAssembler* masm, Register function_address, Register thunk_arg) {
++// Calls the hook trampoline without pushing anything first
++static void EmitApiBoundaryHookTramp(MacroAssembler* masm) {
++    ASM_CODE_COMMENT_STRING(masm, "API boundary hook (trampoline)");
++    __ Call(ExternalReference::api_boundary_hook());
++}
++
++// Calls the exit trampoline right after the native callback returns
++static void EmitApiBoundaryExitHookTramp(MacroAssembler* masm) {
++    ASM_CODE_COMMENT_STRING(masm, "API boundary exit hook (trampoline)");
++    __ Call(ExternalReference::api_boundary_exit_hook());
++}
++[[maybe_unused]] static void EmitApiBoundaryHook(MacroAssembler* masm, Register function_address, Register thunk_arg) {
 +    ASM_CODE_COMMENT_STRING(masm, "API boundary hook");
 +    using ER = ExternalReference;
 +    
@@ -128,13 +663,21 @@ index 243438b5..95e8deea 100644
  // Calls an API function. Allocates HandleScope, extracts returned value
  // from handle and propagates exceptions. Clobbers C argument registers
  // and C caller-saved registers. Restores context. On return removes
-@@ -4835,6 +4884,9 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
+@@ -4835,6 +4895,9 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
    DCHECK(!AreAliased(thunk_arg,  // incoming parameters
                       scratch, kScratchRegister, prev_next_address_reg,
                       prev_limit_reg));
 +  // API boundary hook
-+  EmitApiBoundaryHook(masm, function_address, thunk_arg);
++  EmitApiBoundaryHookTramp(masm);
 +
    {
      ASM_CODE_COMMENT_STRING(masm,
                              "Allocate HandleScope in callee-save registers.");
+@@ -4860,6 +4923,7 @@ void CallApiFunctionAndReturn(MacroAssembler* masm, bool with_profiling,
+   __ RecordComment("Call the api function directly.");
+   __ call(function_address);
+   __ bind(&done_api_call);
++  EmitApiBoundaryExitHookTramp(masm);
+ 
+   __ RecordComment("Load the value from ReturnValue");
+   __ movq(return_value, return_value_operand);
