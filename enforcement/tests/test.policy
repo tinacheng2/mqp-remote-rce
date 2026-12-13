@@ -1,0 +1,5 @@
+# Record system calls missed by each profile without denying them.
+mode log
+profile test_dfa 0 read write close
+profile test_dfa 1 read write close mmap
+profile test_dfa 2 read write close openat
