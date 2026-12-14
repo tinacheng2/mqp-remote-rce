@@ -77,7 +77,7 @@ def collect_function_calls(ast):
             if name:
                 walk(node.get('body'), name)
         else:
-            walk(node, 'global')
+            walk(node, '__global__')
     for calls in result.values():
         calls.sort(key=lambda x: (loc_tuple(x['location']), x['api']))
     return result
@@ -177,7 +177,9 @@ def collect_manifest(policies_root: Path, source: str, ast=None):
         'exact_call_ranges': sum(c['exact_call_expression_location'] is not None for c in manifest['callsites']),
     }
     manifest['warnings'].append('Call-site IDs are build-specific, and AST syntax is not proof of a V8 native event')
-    manifest['warnings'].append('Only discovered top-level function policies are covered; global/nested/dynamic code may be absent')
+    if not any(f['function_name'] == '__global__' for f in manifest['functions']):
+        manifest['warnings'].append('Global scope is absent from the supplied policies')
+    manifest['warnings'].append('Only generated global and top-level function policies are covered; nested/dynamic code may be absent')
     return manifest
 
 

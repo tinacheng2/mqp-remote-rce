@@ -12,19 +12,22 @@ const cfg_global = esgraph(ast);
 const nodes = cfg_global[2];
 const nodeIds = new Map(nodes.map((node, i) => [node, i]));
 
+const edge_types = ["normal", "true", "false", "exception"];
 const graph = {
+    function: "__global__",
     nodes: nodes.map((node, i) => ({
         id: i,
         type: node.type ?? node.astNode?.type,
         callee: node.astNode?.callee ?? "None",
-        location: node.astNode?.loc ?? null,
+        loc: (node.type === "entry" || node.type === "exit") ? null : node.astNode?.loc ?? null,
         astNode: node.astNode ?? null
     })),
 
     edges: nodes.flatMap((node) =>
         node.next.map((successor) => ({
             source: nodeIds.get(node),
-            target: nodeIds.get(successor)
+            target: nodeIds.get(successor),
+            type: edge_types.find(type => node[type] === successor)
         }))
     )
 };

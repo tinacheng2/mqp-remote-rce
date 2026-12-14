@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "bitmap_size_bytes": 64,
+  "enforcement_ready": false,
+  "states": [
+    {
+      "state_id": 0,
+      "function_id": 0,
+      "local_state": "q0",
+      "mapping_status": "no_candidate",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 1,
+      "function_id": 0,
+      "local_state": "q1",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 2,
+      "function_id": 0,
+      "local_state": "q2",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 3,
+      "function_id": 0,
+      "local_state": "q3",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 4,
+      "function_id": 0,
+      "local_state": "q4",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 5,
+      "function_id": 0,
+      "local_state": "q5",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 6,
+      "function_id": 0,
+      "local_state": "q6",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 7,
+      "function_id": 0,
+      "local_state": "q7",
+      "mapping_status": "no_candidate",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 8,
+      "function_id": 1,
+      "local_state": "q0",
+      "mapping_status": "no_candidate",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 9,
+      "function_id": 1,
+      "local_state": "q1",
+      "mapping_status": "unresolved",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 10,
+      "function_id": 1,
+      "local_state": "q2",
+      "mapping_status": "no_candidate",
+      "bitmap_available": false,
+      "bitmap_path": null
+    },
+    {
+      "state_id": 11,
+      "function_id": 1,
+      "local_state": "q3",
+      "mapping_status": "no_candidate",
+      "bitmap_available": false,
+      "bitmap_path": null
+    }
+  ],
+  "summary": {
+    "total_states": 12,
+    "bitmaps_available": 0,
+    "bitmaps_missing": 12
+  }
+}

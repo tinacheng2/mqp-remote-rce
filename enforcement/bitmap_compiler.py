@@ -4,9 +4,39 @@ import platform
 import re 
 from pathlib import Path 
 
-DEFAULT_HEADER = Path(
-    "/usr/include/x86_64-linux-gnu/asm/unistd_64.h"
+# Known x86-64 syscall-header locations on Debian/Ubuntu/WSL and Fedora.
+# Do not use asm-generic/unistd.h: it is not the x86-64 syscall ABI.
+HEADER_CANDIDATES = (
+    Path("/usr/include/x86_64-linux-gnu/asm/unistd_64.h"),
+    Path("/usr/include/asm/unistd_64.h"),
 )
+
+def find_syscall_header(header: Path | None = None) -> Path:
+    """Locate the Linux x86-64 syscall-number header.
+
+    An explicit --header path takes precedence; no silent fallback if it
+    is wrong. Auto-detection is used only when --header is omitted.
+    """
+    if header is not None:
+        if not header.is_file():
+            raise BitmapCompilationError(
+                f"Explicit syscall header does not exist: {header}"
+            )
+        return header
+
+    for candidate in HEADER_CANDIDATES:
+        if candidate.is_file():
+            return candidate
+
+    searched = ", ".join(str(p) for p in HEADER_CANDIDATES)
+    raise BitmapCompilationError(
+        "Cannot find the Linux x86-64 syscall header. "
+        f"Searched: {searched}. "
+        "Install the distribution's Linux development headers "
+        "(Fedora: sudo dnf install kernel-headers; "
+        "Debian/Ubuntu/WSL: sudo apt install linux-libc-dev), "
+        "or provide --header /path/to/unistd_64.h."
+    )
 
 PATTERN = re.compile(
     r"^\s*#\s*define\s+__NR_([A-Za-z0-9_]+)\s+(\d+)\s*$"
@@ -259,7 +289,8 @@ def main():
     )
 
     parser.add_argument(
-        "--header", type=Path, default=DEFAULT_HEADER
+        "--header", type=Path, default=None,
+        help="Override auto-detected x86-64 syscall header"
     )
 
     parser.add_argument(
@@ -296,7 +327,7 @@ def main():
             args.input.read_text(encoding="utf-8")
         )
 
-        table = load_syscall_table(args.header)
+        table = load_syscall_table(find_syscall_header(args.header))
 
         result = compile_dfa(
             dfa, table, args.bits

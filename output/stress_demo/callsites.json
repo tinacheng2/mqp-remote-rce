@@ -1,0 +1,1436 @@
+{
+  "schema_version": 2,
+  "source": "/home/cadelgado/repos/mqp-remote-rce/examples/stress_demo.js",
+  "scope": "discovered_policies_only",
+  "matching_status": "static_ast_ranges_not_v8_verified",
+  "functions": [
+    {
+      "function_id": 0,
+      "function_name": "__global__",
+      "policy_path": "__global__/policy.json",
+      "initial_state_id": 0
+    },
+    {
+      "function_id": 1,
+      "function_name": "asyncProbe",
+      "policy_path": "asyncProbe/policy.json",
+      "initial_state_id": 6
+    },
+    {
+      "function_id": 2,
+      "function_name": "chooseOperation",
+      "policy_path": "chooseOperation/policy.json",
+      "initial_state_id": 9
+    },
+    {
+      "function_id": 3,
+      "function_name": "inspectDirectory",
+      "policy_path": "inspectDirectory/policy.json",
+      "initial_state_id": 21
+    },
+    {
+      "function_id": 4,
+      "function_name": "inspectFile",
+      "policy_path": "inspectFile/policy.json",
+      "initial_state_id": 33
+    },
+    {
+      "function_id": 5,
+      "function_name": "main",
+      "policy_path": "main/policy.json",
+      "initial_state_id": 43
+    }
+  ],
+  "states": [
+    {
+      "state_id": 0,
+      "function_id": 0,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 1,
+      "function_id": 0,
+      "local_state": "q1",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 2,
+      "function_id": 0,
+      "local_state": "q2",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 3,
+      "function_id": 0,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 4,
+      "function_id": 0,
+      "local_state": "q4",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 5,
+      "function_id": 0,
+      "local_state": "q5",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 6,
+      "function_id": 1,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 7,
+      "function_id": 1,
+      "local_state": "q1",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 8,
+      "function_id": 1,
+      "local_state": "q2",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 9,
+      "function_id": 2,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 10,
+      "function_id": 2,
+      "local_state": "q1",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 11,
+      "function_id": 2,
+      "local_state": "q2",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 12,
+      "function_id": 2,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "partial"
+    },
+    {
+      "state_id": 13,
+      "function_id": 2,
+      "local_state": "q4",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 14,
+      "function_id": 2,
+      "local_state": "q5",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 15,
+      "function_id": 2,
+      "local_state": "q6",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 16,
+      "function_id": 2,
+      "local_state": "q7",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 17,
+      "function_id": 2,
+      "local_state": "q8",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 18,
+      "function_id": 2,
+      "local_state": "q9",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 19,
+      "function_id": 2,
+      "local_state": "q10",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 20,
+      "function_id": 2,
+      "local_state": "q11",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 21,
+      "function_id": 3,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 22,
+      "function_id": 3,
+      "local_state": "q1",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 23,
+      "function_id": 3,
+      "local_state": "q2",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 24,
+      "function_id": 3,
+      "local_state": "q3",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 25,
+      "function_id": 3,
+      "local_state": "q4",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 26,
+      "function_id": 3,
+      "local_state": "q5",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 27,
+      "function_id": 3,
+      "local_state": "q6",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 28,
+      "function_id": 3,
+      "local_state": "q7",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 29,
+      "function_id": 3,
+      "local_state": "q8",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 30,
+      "function_id": 3,
+      "local_state": "q9",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 31,
+      "function_id": 3,
+      "local_state": "q10",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 32,
+      "function_id": 3,
+      "local_state": "q11",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 33,
+      "function_id": 4,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 34,
+      "function_id": 4,
+      "local_state": "q1",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 35,
+      "function_id": 4,
+      "local_state": "q2",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 36,
+      "function_id": 4,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "partial"
+    },
+    {
+      "state_id": 37,
+      "function_id": 4,
+      "local_state": "q4",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 38,
+      "function_id": 4,
+      "local_state": "q5",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 39,
+      "function_id": 4,
+      "local_state": "q6",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 40,
+      "function_id": 4,
+      "local_state": "q7",
+      "state_class": "control_flow_only",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 41,
+      "function_id": 4,
+      "local_state": "q8",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 42,
+      "function_id": 4,
+      "local_state": "q9",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 43,
+      "function_id": 5,
+      "local_state": "q0",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    },
+    {
+      "state_id": 44,
+      "function_id": 5,
+      "local_state": "q1",
+      "state_class": "unresolved",
+      "mapping_status": "partial"
+    },
+    {
+      "state_id": 45,
+      "function_id": 5,
+      "local_state": "q2",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 46,
+      "function_id": 5,
+      "local_state": "q3",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 47,
+      "function_id": 5,
+      "local_state": "q4",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 48,
+      "function_id": 5,
+      "local_state": "q5",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 49,
+      "function_id": 5,
+      "local_state": "q6",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 50,
+      "function_id": 5,
+      "local_state": "q7",
+      "state_class": "unresolved",
+      "mapping_status": "unresolved"
+    },
+    {
+      "state_id": 51,
+      "function_id": 5,
+      "local_state": "q8",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 52,
+      "function_id": 5,
+      "local_state": "q9",
+      "state_class": "api_bearing",
+      "mapping_status": "resolved"
+    },
+    {
+      "state_id": 53,
+      "function_id": 5,
+      "local_state": "q10",
+      "state_class": "structural",
+      "mapping_status": "no_candidate"
+    }
+  ],
+  "callsites": [
+    {
+      "callsite_id": 0,
+      "function_id": 0,
+      "state_id": 1,
+      "local_state": "q1",
+      "api_candidate": "require",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 6,
+          "column": 0
+        },
+        "end": {
+          "line": 6,
+          "column": 25
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 6,
+          "column": 11
+        },
+        "end": {
+          "line": 6,
+          "column": 24
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 1,
+      "function_id": 0,
+      "state_id": 2,
+      "local_state": "q2",
+      "api_candidate": "require",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 7,
+          "column": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 25
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 7,
+          "column": 11
+        },
+        "end": {
+          "line": 7,
+          "column": 24
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 2,
+      "function_id": 0,
+      "state_id": 3,
+      "local_state": "q3",
+      "api_candidate": "require",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 8,
+          "column": 0
+        },
+        "end": {
+          "line": 8,
+          "column": 29
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 8,
+          "column": 13
+        },
+        "end": {
+          "line": 8,
+          "column": 28
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 3,
+      "function_id": 0,
+      "state_id": 4,
+      "local_state": "q4",
+      "api_candidate": "main",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 94,
+          "column": 0
+        },
+        "end": {
+          "line": 94,
+          "column": 6
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 94,
+          "column": 0
+        },
+        "end": {
+          "line": 94,
+          "column": 6
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 4,
+      "function_id": 1,
+      "state_id": 7,
+      "local_state": "q1",
+      "api_candidate": "fs.readdir",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 67,
+          "column": 4
+        },
+        "end": {
+          "line": 73,
+          "column": 6
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 67,
+          "column": 4
+        },
+        "end": {
+          "line": 73,
+          "column": 6
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 5,
+      "function_id": 2,
+      "state_id": 12,
+      "local_state": "q3",
+      "api_candidate": "inspectFile",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 50,
+          "column": 12
+        },
+        "end": {
+          "line": 50,
+          "column": 73
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 50,
+          "column": 21
+        },
+        "end": {
+          "line": 50,
+          "column": 73
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 6,
+      "function_id": 2,
+      "state_id": 12,
+      "local_state": "q3",
+      "api_candidate": "path.join",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 50,
+          "column": 12
+        },
+        "end": {
+          "line": 50,
+          "column": 73
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 50,
+          "column": 33
+        },
+        "end": {
+          "line": 50,
+          "column": 66
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 7,
+      "function_id": 2,
+      "state_id": 16,
+      "local_state": "q7",
+      "api_candidate": "inspectDirectory",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 52,
+          "column": 12
+        },
+        "end": {
+          "line": 52,
+          "column": 51
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 52,
+          "column": 21
+        },
+        "end": {
+          "line": 52,
+          "column": 51
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 8,
+      "function_id": 2,
+      "state_id": 17,
+      "local_state": "q8",
+      "api_candidate": "fs.accessSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 54,
+          "column": 12
+        },
+        "end": {
+          "line": 54,
+          "column": 45
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 54,
+          "column": 21
+        },
+        "end": {
+          "line": 54,
+          "column": 45
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 9,
+      "function_id": 2,
+      "state_id": 18,
+      "local_state": "q9",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 56,
+          "column": 6
+        },
+        "end": {
+          "line": 59,
+          "column": 5
+        }
+      },
+      "exact_call_expression_location": null,
+      "match_status": "unmatched_exact_ast_location"
+    },
+    {
+      "callsite_id": 10,
+      "function_id": 2,
+      "state_id": 19,
+      "local_state": "q10",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 57,
+          "column": 8
+        },
+        "end": {
+          "line": 57,
+          "column": 55
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 57,
+          "column": 8
+        },
+        "end": {
+          "line": 57,
+          "column": 55
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 11,
+      "function_id": 3,
+      "state_id": 22,
+      "local_state": "q1",
+      "api_candidate": "fs.readdirSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 29,
+          "column": 4
+        },
+        "end": {
+          "line": 29,
+          "column": 46
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 29,
+          "column": 20
+        },
+        "end": {
+          "line": 29,
+          "column": 45
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 12,
+      "function_id": 3,
+      "state_id": 26,
+      "local_state": "q5",
+      "api_candidate": "path.join",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 33,
+          "column": 8
+        },
+        "end": {
+          "line": 33,
+          "column": 58
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 33,
+          "column": 25
+        },
+        "end": {
+          "line": 33,
+          "column": 57
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 13,
+      "function_id": 3,
+      "state_id": 27,
+      "local_state": "q6",
+      "api_candidate": "fs.statSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 35,
+          "column": 12
+        },
+        "end": {
+          "line": 35,
+          "column": 42
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 35,
+          "column": 12
+        },
+        "end": {
+          "line": 35,
+          "column": 33
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 14,
+      "function_id": 3,
+      "state_id": 28,
+      "local_state": "q7",
+      "api_candidate": "fs.readFileSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 36,
+          "column": 12
+        },
+        "end": {
+          "line": 36,
+          "column": 61
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 36,
+          "column": 21
+        },
+        "end": {
+          "line": 36,
+          "column": 54
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 15,
+      "function_id": 3,
+      "state_id": 30,
+      "local_state": "q9",
+      "api_candidate": "fs.readdirSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 38,
+          "column": 12
+        },
+        "end": {
+          "line": 38,
+          "column": 52
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 38,
+          "column": 21
+        },
+        "end": {
+          "line": 38,
+          "column": 45
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 16,
+      "function_id": 4,
+      "state_id": 34,
+      "local_state": "q1",
+      "api_candidate": "fs.existsSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 11,
+          "column": 8
+        },
+        "end": {
+          "line": 11,
+          "column": 32
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 11,
+          "column": 9
+        },
+        "end": {
+          "line": 11,
+          "column": 32
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 17,
+      "function_id": 4,
+      "state_id": 36,
+      "local_state": "q3",
+      "api_candidate": "fs.readFileSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 16,
+          "column": 4
+        },
+        "end": {
+          "line": 16,
+          "column": 68
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 16,
+          "column": 17
+        },
+        "end": {
+          "line": 16,
+          "column": 67
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 18,
+      "function_id": 4,
+      "state_id": 36,
+      "local_state": "q3",
+      "api_candidate": "fs.realpathSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 16,
+          "column": 4
+        },
+        "end": {
+          "line": 16,
+          "column": 68
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 16,
+          "column": 33
+        },
+        "end": {
+          "line": 16,
+          "column": 58
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 19,
+      "function_id": 4,
+      "state_id": 38,
+      "local_state": "q5",
+      "api_candidate": "fs.statSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 19,
+          "column": 8
+        },
+        "end": {
+          "line": 19,
+          "column": 43
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 19,
+          "column": 21
+        },
+        "end": {
+          "line": 19,
+          "column": 42
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 20,
+      "function_id": 4,
+      "state_id": 39,
+      "local_state": "q6",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 20,
+          "column": 8
+        },
+        "end": {
+          "line": 20,
+          "column": 44
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 20,
+          "column": 8
+        },
+        "end": {
+          "line": 20,
+          "column": 44
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 21,
+      "function_id": 4,
+      "state_id": 41,
+      "local_state": "q8",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 22,
+          "column": 8
+        },
+        "end": {
+          "line": 22,
+          "column": 59
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 22,
+          "column": 8
+        },
+        "end": {
+          "line": 22,
+          "column": 59
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 22,
+      "function_id": 5,
+      "state_id": 44,
+      "local_state": "q1",
+      "api_candidate": "fs.mkdtempSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 77,
+          "column": 4
+        },
+        "end": {
+          "line": 77,
+          "column": 76
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 77,
+          "column": 22
+        },
+        "end": {
+          "line": 77,
+          "column": 75
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 23,
+      "function_id": 5,
+      "state_id": 44,
+      "local_state": "q1",
+      "api_candidate": "os.tmpdir",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 77,
+          "column": 4
+        },
+        "end": {
+          "line": 77,
+          "column": 76
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 77,
+          "column": 47
+        },
+        "end": {
+          "line": 77,
+          "column": 58
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 24,
+      "function_id": 5,
+      "state_id": 44,
+      "local_state": "q1",
+      "api_candidate": "path.join",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 77,
+          "column": 4
+        },
+        "end": {
+          "line": 77,
+          "column": 76
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 77,
+          "column": 37
+        },
+        "end": {
+          "line": 77,
+          "column": 74
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 25,
+      "function_id": 5,
+      "state_id": 45,
+      "local_state": "q2",
+      "api_candidate": "path.join",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 78,
+          "column": 4
+        },
+        "end": {
+          "line": 78,
+          "column": 51
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 78,
+          "column": 17
+        },
+        "end": {
+          "line": 78,
+          "column": 50
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 26,
+      "function_id": 5,
+      "state_id": 46,
+      "local_state": "q3",
+      "api_candidate": "fs.writeFileSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 81,
+          "column": 8
+        },
+        "end": {
+          "line": 81,
+          "column": 63
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 81,
+          "column": 8
+        },
+        "end": {
+          "line": 81,
+          "column": 63
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 27,
+      "function_id": 5,
+      "state_id": 47,
+      "local_state": "q4",
+      "api_candidate": "chooseOperation",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 82,
+          "column": 8
+        },
+        "end": {
+          "line": 82,
+          "column": 69
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 82,
+          "column": 34
+        },
+        "end": {
+          "line": 82,
+          "column": 68
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 28,
+      "function_id": 5,
+      "state_id": 47,
+      "local_state": "q4",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 82,
+          "column": 8
+        },
+        "end": {
+          "line": 82,
+          "column": 69
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 82,
+          "column": 8
+        },
+        "end": {
+          "line": 82,
+          "column": 69
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 29,
+      "function_id": 5,
+      "state_id": 48,
+      "local_state": "q5",
+      "api_candidate": "chooseOperation",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 83,
+          "column": 8
+        },
+        "end": {
+          "line": 83,
+          "column": 79
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 83,
+          "column": 39
+        },
+        "end": {
+          "line": 83,
+          "column": 78
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 30,
+      "function_id": 5,
+      "state_id": 48,
+      "local_state": "q5",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 83,
+          "column": 8
+        },
+        "end": {
+          "line": 83,
+          "column": 79
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 83,
+          "column": 8
+        },
+        "end": {
+          "line": 83,
+          "column": 79
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 31,
+      "function_id": 5,
+      "state_id": 49,
+      "local_state": "q6",
+      "api_candidate": "chooseOperation",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 84,
+          "column": 8
+        },
+        "end": {
+          "line": 84,
+          "column": 74
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 84,
+          "column": 38
+        },
+        "end": {
+          "line": 84,
+          "column": 73
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 32,
+      "function_id": 5,
+      "state_id": 49,
+      "local_state": "q6",
+      "api_candidate": "console.log",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 84,
+          "column": 8
+        },
+        "end": {
+          "line": 84,
+          "column": 74
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 84,
+          "column": 8
+        },
+        "end": {
+          "line": 84,
+          "column": 74
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 33,
+      "function_id": 5,
+      "state_id": 50,
+      "local_state": "q7",
+      "api_candidate": "asyncProbe",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 85,
+          "column": 8
+        },
+        "end": {
+          "line": 85,
+          "column": 23
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 85,
+          "column": 8
+        },
+        "end": {
+          "line": 85,
+          "column": 23
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 34,
+      "function_id": 5,
+      "state_id": 51,
+      "local_state": "q8",
+      "api_candidate": "fs.unlinkSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 89,
+          "column": 8
+        },
+        "end": {
+          "line": 89,
+          "column": 27
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 89,
+          "column": 8
+        },
+        "end": {
+          "line": 89,
+          "column": 27
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    },
+    {
+      "callsite_id": 35,
+      "function_id": 5,
+      "state_id": 52,
+      "local_state": "q9",
+      "api_candidate": "fs.rmdirSync",
+      "enclosing_cfg_node_location": {
+        "start": {
+          "line": 90,
+          "column": 8
+        },
+        "end": {
+          "line": 90,
+          "column": 31
+        }
+      },
+      "exact_call_expression_location": {
+        "start": {
+          "line": 90,
+          "column": 8
+        },
+        "end": {
+          "line": 90,
+          "column": 31
+        }
+      },
+      "match_status": "exact_ast_syntax_not_v8_verified"
+    }
+  ],
+  "warnings": [
+    "No exact call range for chooseOperation/q9/console.log",
+    "Call-site IDs are build-specific, and AST syntax is not proof of a V8 native event",
+    "Only generated global and top-level function policies are covered; nested/dynamic code may be absent"
+  ],
+  "counts": {
+    "functions": 6,
+    "states": 54,
+    "api_candidates": 36,
+    "exact_call_ranges": 35
+  }
+}

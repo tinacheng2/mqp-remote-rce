@@ -1,0 +1,6 @@
+# Permit the parent to create and wait for a child.
+mode errno
+base read write close ioctl exit exit_group clone fork wait4
+profile test_dfa 0 getpid
+profile test_dfa 1 getppid
+profile test_dfa 2 getpid getppid
